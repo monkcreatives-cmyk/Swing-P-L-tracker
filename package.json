@@ -1,0 +1,16 @@
+{
+  "name": "zerodha-pnl-tracker",
+  "version": "1.0.0",
+  "description": "Multi-client Zerodha P&L Tracker",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "better-sqlite3": "^9.4.3",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}
