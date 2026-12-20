@@ -2,3 +2,4 @@ node_modules/
 tracker.db
 tracker.db-shm
 tracker.db-wal
+.jwt-secret
