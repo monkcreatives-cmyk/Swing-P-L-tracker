@@ -150,6 +150,12 @@ select:focus{border-color:var(--accent)}
 /* Charges table */
 .charges-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-size:.85rem;width:90px;text-align:right;outline:none;transition:.15s}
 .charges-input:focus{border-color:var(--accent);background:var(--surface3)}
+th.sortable{cursor:pointer;user-select:none;position:relative;padding-right:20px;transition:.15s}
+th.sortable:hover{color:var(--accent2)}
+.sort-icon{font-size:.65rem;opacity:.4;margin-left:2px}
+.sort-icon.asc::after{content:'\25B2'}
+.sort-icon.desc::after{content:'\25BC'}
+.sort-icon.asc,.sort-icon.desc{opacity:1;color:var(--accent2)}
 /* Donut */
 .donut-wrap{display:flex;align-items:center;gap:24px;padding:12px 0}
 .donut-wrap canvas{width:120px;height:120px}
@@ -362,18 +368,16 @@ select:focus{border-color:var(--accent)}
 
 <!-- Charges Tab -->
 <div class="tab-content" id="clientTab_charges" style="display:none">
-<div class="card">
-<h2>Edit Charges</h2>
-<p style="color:var(--text2);font-size:.8rem;margin-bottom:16px">Edit the charges for each trade and click Save to update.</p>
-<div class="actions" style="margin-bottom:16px;margin-top:0">
-<button onclick="saveAllCharges()">Save All Changes</button>
-<span id="chargesSaveStatus" style="color:var(--green);font-size:.8rem;font-weight:600;display:none">Saved!</span>
+<div class="glow-card">
+<h2 style="text-align:center;justify-content:center;margin-bottom:8px">Overall Trading Charges</h2>
+<p style="color:var(--text2);font-size:.85rem;text-align:center;margin-bottom:24px">Enter your total brokerage, STT, GST and other charges</p>
+<div class="capital-input-row">
+<span style="font-size:1.2rem;font-weight:700;color:var(--text2)">&#8377;</span>
+<input type="number" id="overallChargesInput" placeholder="Enter total charges" step="0.01" style="max-width:240px;text-align:center;font-size:1.1rem;padding:10px 16px;font-weight:600">
+<button onclick="saveOverallCharges()">Save</button>
+<span id="chargesSaveStatus" style="color:var(--green);font-size:.85rem;font-weight:600;display:none">Saved!</span>
 </div>
-<div class="table-wrap">
-<table><thead><tr><th>Date</th><th>Symbol</th><th>P&amp;L</th><th>Charges</th><th>Net P&amp;L</th></tr></thead>
-<tbody id="clientChargesBody"></tbody></table>
-</div>
-<div class="stats-row" style="margin-top:16px" id="chargesTotalRow"></div>
+<div class="stats-row" style="margin-top:28px" id="chargesTotalRow"></div>
 </div>
 </div>
 
@@ -384,7 +388,16 @@ select:focus{border-color:var(--accent)}
 <div class="select-wrap"><select id="clientMonthFilter" onchange="renderClientTrades()"><option value="all">All Months</option></select></div>
 <div class="select-wrap"><select id="clientTypeFilter" onchange="renderClientTrades()"><option value="all">All Types</option><option value="swing">Swing</option><option value="mtf">MTF</option><option value="intraday">Intraday</option></select></div>
 </div>
-<div class="table-wrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Status</th><th>Buy Qty</th><th>Buy Avg</th><th>Sell Qty</th><th>Sell Avg</th><th>P&amp;L</th></tr></thead>
+<div class="table-wrap"><table><thead><tr>
+<th class="sortable" onclick="sortClientTrades('date')">Date <span class="sort-icon" id="sort_date"></span></th>
+<th class="sortable" onclick="sortClientTrades('symbol')">Symbol <span class="sort-icon" id="sort_symbol"></span></th>
+<th class="sortable" onclick="sortClientTrades('status')">Status <span class="sort-icon" id="sort_status"></span></th>
+<th class="sortable" onclick="sortClientTrades('buyQty')">Buy Qty <span class="sort-icon" id="sort_buyQty"></span></th>
+<th class="sortable" onclick="sortClientTrades('buyAvg')">Buy Avg <span class="sort-icon" id="sort_buyAvg"></span></th>
+<th class="sortable" onclick="sortClientTrades('sellQty')">Sell Qty <span class="sort-icon" id="sort_sellQty"></span></th>
+<th class="sortable" onclick="sortClientTrades('sellAvg')">Sell Avg <span class="sort-icon" id="sort_sellAvg"></span></th>
+<th class="sortable" onclick="sortClientTrades('netPnl')">P&amp;L <span class="sort-icon" id="sort_netPnl"></span></th>
+</tr></thead>
 <tbody id="clientTradesBody"></tbody></table></div>
 </div>
 </div>
@@ -632,49 +645,45 @@ function renderROC(){
   document.getElementById('rocCurrent').textContent=fmt(invested+pnl);
 }
 
+let overallChargesValue=0;
 function renderChargesTab(){
   const trades=clientData||[];
-  const tbody=document.getElementById('clientChargesBody');
-  if(!trades.length){tbody.innerHTML='<tr><td colspan="5" class="empty">No trades</td></tr>';return;}
-  tbody.innerHTML=trades.map((t,i)=>{
-    const tid=t.id||'';
-    return'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+'</td><td class="'+pnlClass(t.pnl)+'">'+fmt(t.pnl)+'</td>'+
-    '<td><input class="charges-input" type="number" step="0.01" value="'+(t.charges||0).toFixed(2)+'" data-idx="'+i+'" data-id="'+tid+'"></td>'+
-    '<td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>';
-  }).join('');
-  const totalCh=trades.reduce((s,t)=>s+(t.charges||0),0);
-  const totalPnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);
+  const totalPnl=trades.reduce((s,t)=>s+(t.pnl||0),0);
+  const ch=overallChargesValue;
+  const netAfter=totalPnl-ch;
+  document.getElementById('overallChargesInput').value=ch||'';
   document.getElementById('chargesTotalRow').innerHTML=
-    '<div class="stat glow-orange"><div class="label">Total Charges</div><div class="value">'+fmt(totalCh)+'</div></div>'+
-    '<div class="stat '+(totalPnl>=0?'glow-green':'glow-red')+'"><div class="label">Net After Charges</div><div class="value '+pnlStatClass(totalPnl)+'">'+fmt(totalPnl)+'</div></div>';
+    '<div class="stat"><div class="label">Gross P&amp;L</div><div class="value '+pnlStatClass(totalPnl)+'">'+fmt(totalPnl)+'</div></div>'+
+    '<div class="stat glow-orange"><div class="label">Total Charges</div><div class="value">'+fmt(ch)+'</div></div>'+
+    '<div class="stat '+(netAfter>=0?'glow-green':'glow-red')+'"><div class="label">Net After Charges</div><div class="value '+pnlStatClass(netAfter)+'">'+fmt(netAfter)+'</div></div>';
 }
 
-async function saveAllCharges(){
-  const inputs=document.querySelectorAll('.charges-input');
-  let updated=0;
-  for(const inp of inputs){
-    const idx=parseInt(inp.dataset.idx);
-    const id=inp.dataset.id;
-    const newCh=parseFloat(inp.value)||0;
-    const t=clientData[idx];
-    if(!t||t.charges===newCh)continue;
-    t.charges=newCh;
-    t.netPnl=t.pnl-newCh;
-    if(id){try{await api('/api/client/trades/'+id,{method:'PATCH',body:JSON.stringify({charges:newCh})});updated++;}catch(e){}}
-  }
-  toast(updated?updated+' charges updated':'No changes');
+async function saveOverallCharges(){
+  const val=parseFloat(document.getElementById('overallChargesInput').value)||0;
+  overallChargesValue=val;
+  toast('Charges saved: '+fmt(val));
   const st=document.getElementById('chargesSaveStatus');st.style.display='inline';setTimeout(()=>st.style.display='none',2000);
   renderChargesTab();
-  renderClientDashboard();
 }
 
+let tradeSortCol=null,tradeSortAsc=true;
+function sortClientTrades(col){
+  if(tradeSortCol===col)tradeSortAsc=!tradeSortAsc;
+  else{tradeSortCol=col;tradeSortAsc=true;}
+  renderClientTrades();
+}
 function renderClientTrades(){
-  if(!clientData)return;let trades=clientData;
+  if(!clientData)return;let trades=[...clientData];
   const mf=document.getElementById('clientMonthFilter').value;
   const tf=document.getElementById('clientTypeFilter').value;
   if(mf!=='all')trades=trades.filter(t=>t.month===mf);
   if(tf!=='all')trades=trades.filter(t=>t.type===tf);
+  if(tradeSortCol){
+    trades.sort((a,b)=>{let va=a[tradeSortCol],vb=b[tradeSortCol];if(typeof va==='string')va=(va||'').toLowerCase();if(typeof vb==='string')vb=(vb||'').toLowerCase();if(typeof va==='number'&&typeof vb==='number')return tradeSortAsc?va-vb:vb-va;return tradeSortAsc?String(va).localeCompare(String(vb)):String(vb).localeCompare(String(va));});
+  }
   updateMonthFilter('clientMonthFilter');
+  document.querySelectorAll('.sort-icon').forEach(el=>{el.className='sort-icon';});
+  if(tradeSortCol){const si=document.getElementById('sort_'+tradeSortCol);if(si)si.className='sort-icon '+(tradeSortAsc?'asc':'desc');}
   const tbody=document.getElementById('clientTradesBody');
   if(trades.length){tbody.innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');}
   else{tbody.innerHTML='<tr><td colspan="8" class="empty">No trades</td></tr>';}
