@@ -495,7 +495,12 @@ th.sortable:hover{color:var(--accent2)}
 <p style="color:var(--text2);font-size:.85rem;text-align:center;margin-bottom:24px">Enter your total brokerage, STT, GST and other charges</p>
 <div class="capital-input-row">
 <span style="font-size:1.2rem;font-weight:700;color:var(--text2)">&#8377;</span>
-<input type="number" id="overallChargesInput" placeholder="Enter total charges" step="0.01" style="max-width:240px;text-align:center;font-size:1.1rem;padding:10px 16px;font-weight:600">
+<input type="number" id="overallChargesInput" placeholder="Enter charges amount" step="0.01" style="max-width:200px;text-align:center;font-size:1.1rem;padding:10px 16px;font-weight:600">
+<div class="select-wrap"><select id="chargesPeriod" style="font-size:.9rem;padding:10px 32px 10px 12px;font-weight:600">
+<option value="total">Total</option>
+<option value="monthly">Per Month</option>
+<option value="weekly">Per Week</option>
+</select></div>
 <button onclick="saveOverallCharges()">Save</button>
 <span id="chargesSaveStatus" style="color:var(--green);font-size:.85rem;font-weight:600;display:none">Saved!</span>
 </div>
@@ -749,7 +754,7 @@ function renderClientDashboard(){
   const win=trades.filter(t=>(t.netPnl||0)>0);
   const lose=trades.filter(t=>(t.netPnl||0)<0);
   const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';
-  const ch=overallChargesValue||0;
+  const ch=getChargesTotal(trades);
   document.getElementById('clientDashStats').innerHTML=
     '<div class="stat"><div class="label">Total Trades</div><div class="value">'+trades.length+'</div></div>'+
     '<div class="stat glow-blue"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div>'+
@@ -885,15 +890,29 @@ function renderMoM(){
 }
 
 let overallChargesValue=0;
+let chargesPeriodValue='total';
+function getChargesTotal(trades){
+  const raw=overallChargesValue;
+  if(chargesPeriodValue==='total')return raw;
+  const dates=(trades||[]).map(t=>parseDateStr(t.date)).filter(Boolean);
+  if(dates.length<2)return raw;
+  dates.sort((a,b)=>a-b);
+  const spanDays=(dates[dates.length-1]-dates[0])/(1000*60*60*24);
+  if(chargesPeriodValue==='monthly'){const months=Math.max(spanDays/30,1);return raw*months;}
+  if(chargesPeriodValue==='weekly'){const weeks=Math.max(spanDays/7,1);return raw*weeks;}
+  return raw;
+}
 function renderChargesTab(){
   const trades=clientData||[];
   const totalPnl=trades.reduce((s,t)=>s+(t.pnl||0),0);
-  const ch=overallChargesValue;
+  const ch=getChargesTotal(trades);
   const netAfter=totalPnl-ch;
-  document.getElementById('overallChargesInput').value=ch||'';
+  document.getElementById('overallChargesInput').value=overallChargesValue||'';
+  document.getElementById('chargesPeriod').value=chargesPeriodValue;
+  const periodLabel=chargesPeriodValue==='weekly'?'/ week':chargesPeriodValue==='monthly'?'/ month':'total';
   document.getElementById('chargesTotalRow').innerHTML=
     '<div class="stat"><div class="label">Gross P&amp;L</div><div class="value '+pnlStatClass(totalPnl)+'">'+fmt(totalPnl)+'</div></div>'+
-    '<div class="stat glow-orange"><div class="label">Total Charges</div><div class="value">'+fmt(ch)+'</div></div>'+
+    '<div class="stat glow-orange"><div class="label">Total Charges ('+periodLabel+')</div><div class="value">'+fmt(ch)+'</div></div>'+
     '<div class="stat '+(netAfter>=0?'glow-green':'glow-red')+'"><div class="label">Net After Charges</div><div class="value '+pnlStatClass(netAfter)+'">'+fmt(netAfter)+'</div></div>';
 
   // Charges as % of P&L
@@ -923,17 +942,19 @@ function renderChargesTab(){
 
   // Monthly charges tracker
   const byMonth={};
-  trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]={pnl:0,cnt:0};byMonth[m].pnl+=(t.netPnl||0);byMonth[m].cnt++;});
+  trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]={pnl:0,cnt:0,weeks:new Set()};byMonth[m].pnl+=(t.netPnl||0);byMonth[m].cnt++;const dt=parseDateStr(t.date);if(dt){const wk=Math.floor(dt.getDate()/7);byMonth[m].weeks.add(wk);}});
   const months=Object.keys(byMonth).sort().reverse();
   const mcEl=document.getElementById('monthlyChargesTable');
-  if(months.length&&ch>0){
-    const perTrade=trades.length>0?ch/trades.length:0;
-    let html='<div class="table-wrap"><table><thead><tr><th>Month</th><th>Trades</th><th>Gross P&amp;L</th><th>Est. Charges</th><th>Net</th></tr></thead><tbody>';
+  if(months.length&&overallChargesValue>0){
+    let html='<div class="table-wrap"><table><thead><tr><th>Month</th><th>Trades</th><th>Gross P&amp;L</th><th>Charges</th><th>Net</th></tr></thead><tbody>';
     months.forEach(m=>{
       const d=byMonth[m];
-      const estCh=perTrade*d.cnt;
-      const net=d.pnl-estCh;
-      html+='<tr><td>'+formatMonth(m)+'</td><td>'+d.cnt+'</td><td class="'+pnlClass(d.pnl)+'">'+fmt(d.pnl)+'</td><td style="color:var(--orange)">'+fmt(estCh)+'</td><td class="'+pnlClass(net)+'">'+fmt(net)+'</td></tr>';
+      let mCh=0;
+      if(chargesPeriodValue==='monthly') mCh=overallChargesValue;
+      else if(chargesPeriodValue==='weekly') mCh=overallChargesValue*Math.max(d.weeks.size,1);
+      else mCh=trades.length>0?(ch*d.cnt/trades.length):0;
+      const net=d.pnl-mCh;
+      html+='<tr><td>'+formatMonth(m)+'</td><td>'+d.cnt+'</td><td class="'+pnlClass(d.pnl)+'">'+fmt(d.pnl)+'</td><td style="color:var(--orange)">'+fmt(mCh)+'</td><td class="'+pnlClass(net)+'">'+fmt(net)+'</td></tr>';
     });
     html+='</tbody></table></div>';
     mcEl.innerHTML=html;
@@ -943,15 +964,18 @@ function renderChargesTab(){
       const d=byMonth[m];
       html+='<tr><td>'+formatMonth(m)+'</td><td>'+d.cnt+'</td><td class="'+pnlClass(d.pnl)+'">'+fmt(d.pnl)+'</td></tr>';
     });
-    html+='</tbody></table></div><p style="color:var(--text2);font-size:.75rem;margin-top:8px">Enter overall charges above to see estimated monthly breakdown</p>';
+    html+='</tbody></table></div><p style="color:var(--text2);font-size:.75rem;margin-top:8px">Enter charges above to see monthly breakdown</p>';
     mcEl.innerHTML=html;
   } else { mcEl.innerHTML='<div class="empty" style="padding:16px">No data</div>'; }
 }
 
 async function saveOverallCharges(){
   const val=parseFloat(document.getElementById('overallChargesInput').value)||0;
+  const period=document.getElementById('chargesPeriod').value;
   overallChargesValue=val;
-  toast('Charges saved: '+fmt(val));
+  chargesPeriodValue=period;
+  const labels={total:'total',monthly:'per month',weekly:'per week'};
+  toast('Charges saved: '+fmt(val)+' ('+labels[period]+')');
   const st=document.getElementById('chargesSaveStatus');st.style.display='inline';setTimeout(()=>st.style.display='none',2000);
   renderChargesTab();
 }
