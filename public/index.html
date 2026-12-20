@@ -362,7 +362,7 @@ th.sortable:hover{color:var(--accent2)}
 <!-- Tabs -->
 <div class="view-tabs" id="clientTabs">
 <div class="view-tab active" onclick="switchClientTab('dashboard')">Dashboard</div>
-<div class="view-tab" onclick="switchClientTab('capital')">ROC &amp; Capital</div>
+<div class="view-tab" onclick="switchClientTab('capital')">P&amp;L</div>
 <div class="view-tab" onclick="switchClientTab('charges')">Charges</div>
 <div class="view-tab" onclick="switchClientTab('trades')">Trades</div>
 <div class="view-tab" onclick="switchClientTab('upload')">Upload</div>
@@ -370,21 +370,6 @@ th.sortable:hover{color:var(--accent2)}
 
 <!-- Dashboard Tab -->
 <div class="tab-content" id="clientTab_dashboard">
-<div class="stats-row" id="clientStats"></div>
-<div class="two-col">
-<div class="card"><h2>Win / Loss Ratio</h2>
-<div class="donut-wrap"><canvas id="clientDonut" width="120" height="120"></canvas>
-<div class="donut-stats" id="clientDonutStats"></div></div></div>
-<div class="card"><h2>Monthly P&amp;L</h2>
-<div class="chart-container"><canvas id="clientMonthlyChart"></canvas></div>
-<div class="chart-legend" id="clientMonthlyLegend"></div></div>
-</div>
-<div class="card" style="margin-top:20px" id="clientHoldingsCard"><h2>Open Holdings</h2>
-<div id="clientHoldings"></div></div>
-</div>
-
-<!-- ROC & Capital Tab -->
-<div class="tab-content" id="clientTab_capital" style="display:none">
 <div class="glow-card">
 <h2 style="text-align:center;margin-bottom:20px;justify-content:center">Set Your Invested Capital</h2>
 <div class="capital-input-row">
@@ -406,7 +391,10 @@ th.sortable:hover{color:var(--accent2)}
 </div>
 </div>
 </div>
-<div class="card" style="margin-top:20px"><h2>Calendar P&amp;L</h2><div id="clientCalendar"></div></div>
+
+<!-- P&L Tab -->
+<div class="tab-content" id="clientTab_capital" style="display:none">
+<div class="card"><h2>Calendar P&amp;L</h2><div id="clientCalendar"></div></div>
 </div>
 
 <!-- Charges Tab -->
@@ -599,7 +587,7 @@ function updateMonthFilter(selectId){const sel=document.getElementById(selectId)
 
 // ===== CLIENT VIEW =====
 let clientPendingTrades=[];
-function switchClientTab(tab){document.querySelectorAll('#clientTabs .view-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('#clientView .tab-content').forEach(t=>t.style.display='none');document.getElementById('clientTab_'+tab).style.display='';const tabs=document.querySelectorAll('#clientTabs .view-tab');['dashboard','capital','charges','trades','upload'].forEach((t,i)=>{if(t===tab)tabs[i].classList.add('active');});if(tab==='dashboard')renderClientDashboard();if(tab==='capital')renderROC();if(tab==='charges')renderChargesTab();if(tab==='trades')renderClientTrades();}
+function switchClientTab(tab){document.querySelectorAll('#clientTabs .view-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('#clientView .tab-content').forEach(t=>t.style.display='none');document.getElementById('clientTab_'+tab).style.display='';const tabs=document.querySelectorAll('#clientTabs .view-tab');['dashboard','capital','charges','trades','upload'].forEach((t,i)=>{if(t===tab)tabs[i].classList.add('active');});if(tab==='dashboard')renderClientDashboard();if(tab==='capital')renderPnlTab();if(tab==='charges')renderChargesTab();if(tab==='trades')renderClientTrades();}
 
 async function initClient(){
   showScreen('clientView');
@@ -627,53 +615,12 @@ function resetClientUpload(){clientPendingTrades=[];toast('Upload reset');initCl
 
 async function saveClientCapital(){
   const val=parseFloat(document.getElementById('clientCapitalInput').value)||0;
-  try{await api('/api/client/capital',{method:'PUT',body:JSON.stringify({capital:val})});clientCapital=val;toast('Capital saved!');renderROC();}
+  try{await api('/api/client/capital',{method:'PUT',body:JSON.stringify({capital:val})});clientCapital=val;toast('Capital saved!');renderClientDashboard();}
   catch(e){toast(e.message,true);}
 }
 
 // ===== CLIENT RENDER =====
 function renderClientDashboard(){
-  if(!clientData||!clientData.length){document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Go to Upload tab.</div></div>';document.getElementById('clientHoldings').innerHTML='<div class="empty"><p>No open holdings</p></div>';return;}
-  const trades=clientData;
-  const win=trades.filter(t=>(t.netPnl||0)>0),lose=trades.filter(t=>(t.netPnl||0)<0);
-  const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);
-  const ch=trades.reduce((s,t)=>s+(t.charges||0),0);
-  const invested=trades.reduce((s,t)=>s+(t.buyQty*t.buyAvg||0),0);
-  const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';
-  document.getElementById('clientStats').innerHTML=
-    '<div class="stat glow-blue"><div class="label">Total Trades</div><div class="value">'+trades.length+'</div></div>'+
-    '<div class="stat '+(parseFloat(wr)>=50?'glow-green':'glow-red')+'"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div>'+
-    '<div class="stat '+(pnl>=0?'glow-green':'glow-red')+'"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div>'+
-    '<div class="stat glow-orange"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';
-  drawDonut(document.getElementById('clientDonut'),win.length,lose.length);
-  document.getElementById('clientDonutStats').innerHTML=
-    '<div class="donut-stat"><div class="dot" style="background:#22c55e"></div><strong>'+win.length+'</strong> Winning</div>'+
-    '<div class="donut-stat"><div class="dot" style="background:#ef4444"></div><strong>'+lose.length+'</strong> Losing</div>'+
-    '<div class="donut-stat"><div class="dot" style="background:#6366f1"></div>Avg Win: <strong>'+fmt(win.length?win.reduce((s,t)=>s+t.netPnl,0)/win.length:0)+'</strong></div>'+
-    '<div class="donut-stat"><div class="dot" style="background:#f59e0b"></div>Avg Loss: <strong>'+fmt(lose.length?lose.reduce((s,t)=>s+t.netPnl,0)/lose.length:0)+'</strong></div>';
-  renderClientMonthlyChart();
-  renderHoldings();
-}
-
-function renderClientMonthlyChart(){
-  if(!clientData)return;
-  const byMonth={};clientData.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]=0;byMonth[m]+=(t.netPnl||0);});
-  const months=Object.keys(byMonth).sort();
-  drawBarChart(document.getElementById('clientMonthlyChart'),months,[{label:'Net P&L',data:months.map(m=>byMonth[m]||0)}],document.getElementById('clientMonthlyLegend'));
-}
-
-function renderHoldings(){
-  const open=(clientData||[]).filter(t=>t.status==='open');
-  const el=document.getElementById('clientHoldings');
-  if(!open.length){el.innerHTML='<div class="empty" style="padding:16px"><p>No open holdings</p></div>';return;}
-  el.innerHTML=open.map(t=>{
-    const val=t.buyQty*t.buyAvg;
-    return'<div class="holding-row"><div><div class="h-sym">'+esc(t.symbol)+'</div><div class="h-qty">'+t.buyQty+' qty @ '+fmt(t.buyAvg)+'</div></div><div class="h-val '+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</div></div>';
-  }).join('');
-}
-
-let clientCalYear=new Date().getFullYear(),clientCalMonth=new Date().getMonth();
-function renderROC(){
   const trades=clientData||[];
   const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);
   const closedTrades=trades.filter(t=>t.status==='closed');
@@ -694,7 +641,11 @@ function renderROC(){
   document.getElementById('rocPnl').innerHTML='<span class="'+pnlClass(pnl)+'">'+fmt(pnl)+'</span>';
   document.getElementById('rocInvested').textContent=fmt(closedInvested);
   document.getElementById('rocCurrent').textContent=fmt(closedInvested+closedPnl);
-  renderCalendar('clientCalendar',trades,'client');
+}
+
+let clientCalYear=new Date().getFullYear(),clientCalMonth=new Date().getMonth();
+function renderPnlTab(){
+  renderCalendar('clientCalendar',clientData||[],'client');
 }
 
 let overallChargesValue=0;
