@@ -706,6 +706,8 @@ async function initClient(){
   try{
     const r=await api('/api/client/data');
     clientCapital=r.client.capital||0;
+    overallChargesValue=r.client.overall_charges||0;
+    chargesPeriodValue=r.client.charges_period||'total';
     clientData=r.trades.map(t=>({id:t.id,date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));
     document.getElementById('clientCapitalInput').value=clientCapital||'';
     renderClientDashboard();
@@ -972,12 +974,15 @@ function renderChargesTab(){
 async function saveOverallCharges(){
   const val=parseFloat(document.getElementById('overallChargesInput').value)||0;
   const period=document.getElementById('chargesPeriod').value;
-  overallChargesValue=val;
-  chargesPeriodValue=period;
-  const labels={total:'total',monthly:'per month',weekly:'per week'};
-  toast('Charges saved: '+fmt(val)+' ('+labels[period]+')');
-  const st=document.getElementById('chargesSaveStatus');st.style.display='inline';setTimeout(()=>st.style.display='none',2000);
-  renderChargesTab();
+  try{
+    await api('/api/client/charges',{method:'PUT',body:JSON.stringify({charges:val,period})});
+    overallChargesValue=val;
+    chargesPeriodValue=period;
+    const labels={total:'total',monthly:'per month',weekly:'per week'};
+    toast('Charges saved: '+fmt(val)+' ('+labels[period]+')');
+    const st=document.getElementById('chargesSaveStatus');st.style.display='inline';setTimeout(()=>st.style.display='none',2000);
+    renderChargesTab();
+  }catch(e){toast(e.message,true);}
 }
 
 let tradeSortCol=null,tradeSortAsc=true;

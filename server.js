@@ -62,8 +62,10 @@ db.exec(`
   );
 `);
 
-// Add capital column for existing DBs
+// Add columns for existing DBs
 try { db.exec('ALTER TABLE clients ADD COLUMN capital REAL DEFAULT 0'); } catch(e) {}
+try { db.exec('ALTER TABLE clients ADD COLUMN overall_charges REAL DEFAULT 0'); } catch(e) {}
+try { db.exec('ALTER TABLE clients ADD COLUMN charges_period TEXT DEFAULT \'total\''); } catch(e) {}
 
 // ===== AUTH MIDDLEWARE =====
 function auth(req, res, next) {
@@ -254,6 +256,17 @@ app.put('/api/client/capital', auth, (req, res) => {
   if (!client) return res.status(404).json({ error: 'No client profile found' });
   db.prepare('UPDATE clients SET capital = ? WHERE id = ?').run(parseFloat(req.body.capital) || 0, client.id);
   res.json({ message: 'Capital updated' });
+});
+
+// ===== OVERALL CHARGES =====
+app.put('/api/client/charges', auth, (req, res) => {
+  if (req.user.role !== 'client') return res.status(403).json({ error: 'Client only' });
+  const client = db.prepare('SELECT * FROM clients WHERE user_id = ?').get(req.user.id);
+  if (!client) return res.status(404).json({ error: 'No client profile found' });
+  const charges = parseFloat(req.body.charges) || 0;
+  const period = ['total','monthly','weekly'].includes(req.body.period) ? req.body.period : 'total';
+  db.prepare('UPDATE clients SET overall_charges = ?, charges_period = ? WHERE id = ?').run(charges, period, client.id);
+  res.json({ message: 'Charges saved' });
 });
 
 // ===== TRADE CHARGES UPDATE =====
