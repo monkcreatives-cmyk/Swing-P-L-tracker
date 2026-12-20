@@ -370,6 +370,11 @@ th.sortable:hover{color:var(--accent2)}
 
 <!-- Dashboard Tab -->
 <div class="tab-content" id="clientTab_dashboard">
+
+<!-- Top Stats Row -->
+<div class="stats-row" id="clientDashStats"></div>
+
+<!-- Capital Input + ROC Gauge -->
 <div class="glow-card">
 <h2 style="text-align:center;margin-bottom:20px;justify-content:center">Set Your Invested Capital</h2>
 <div class="capital-input-row">
@@ -388,6 +393,22 @@ th.sortable:hover{color:var(--accent2)}
 <div class="roc-detail"><div class="rd-label">Total Investment</div><div class="rd-value" id="rocInvested">&#8377;0</div></div>
 <div class="roc-detail"><div class="rd-label">Current Value</div><div class="rd-value" id="rocCurrent">&#8377;0</div></div>
 </div>
+</div>
+</div>
+
+<!-- Win/Loss + Monthly P&L Charts -->
+<div class="two-col" style="margin-top:20px">
+<div class="card">
+<h2>Win / Loss Ratio</h2>
+<div class="donut-wrap">
+<canvas id="clientWinDonut"></canvas>
+<div class="donut-stats" id="clientWinStats"></div>
+</div>
+</div>
+<div class="card">
+<h2>Monthly P&amp;L</h2>
+<div class="chart-container"><canvas id="clientMonthlyChart"></canvas></div>
+<div class="chart-legend" id="clientMonthlyLegend"></div>
 </div>
 </div>
 </div>
@@ -603,7 +624,7 @@ async function initClient(){
     renderClientDashboard();
   }catch(e){
     clientData=[];
-    document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Go to Upload tab to add your tradebook.</div></div>';
+    document.getElementById('clientDashStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Go to Upload tab to add your tradebook.</div></div>';
   }
 }
 
@@ -641,6 +662,33 @@ function renderClientDashboard(){
   document.getElementById('rocPnl').innerHTML='<span class="'+pnlClass(pnl)+'">'+fmt(pnl)+'</span>';
   document.getElementById('rocInvested').textContent=fmt(closedInvested);
   document.getElementById('rocCurrent').textContent=fmt(closedInvested+closedPnl);
+
+  // Top stats row
+  const win=trades.filter(t=>(t.netPnl||0)>0);
+  const lose=trades.filter(t=>(t.netPnl||0)<0);
+  const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';
+  const ch=overallChargesValue||0;
+  document.getElementById('clientDashStats').innerHTML=
+    '<div class="stat"><div class="label">Total Trades</div><div class="value">'+trades.length+'</div></div>'+
+    '<div class="stat glow-blue"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div>'+
+    '<div class="stat '+(pnl>=0?'glow-green':'glow-red')+'"><div class="label">Net P&amp;L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div>'+
+    '<div class="stat glow-orange"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';
+
+  // Win/Loss donut
+  drawDonut(document.getElementById('clientWinDonut'),win.length,lose.length);
+  const avgWin=win.length?win.reduce((s,t)=>s+(t.netPnl||0),0)/win.length:0;
+  const avgLoss=lose.length?Math.abs(lose.reduce((s,t)=>s+(t.netPnl||0),0)/lose.length):0;
+  document.getElementById('clientWinStats').innerHTML=
+    '<div class="donut-stat"><div class="dot" style="background:var(--green)"></div><strong>'+win.length+'</strong>&nbsp;Winning</div>'+
+    '<div class="donut-stat"><div class="dot" style="background:var(--red)"></div><strong>'+lose.length+'</strong>&nbsp;Losing</div>'+
+    '<div class="donut-stat"><div class="dot" style="background:var(--blue)"></div>Avg Win:&nbsp;<strong>'+fmt(avgWin)+'</strong></div>'+
+    '<div class="donut-stat"><div class="dot" style="background:var(--orange)"></div>Avg Loss:&nbsp;<strong>'+fmt(avgLoss)+'</strong></div>';
+
+  // Monthly P&L bar chart
+  const byMonth={};
+  trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;byMonth[m]=(byMonth[m]||0)+(t.netPnl||0);});
+  const months=Object.keys(byMonth).sort();
+  drawBarChart(document.getElementById('clientMonthlyChart'),months,[{label:'P&L',data:months.map(m=>byMonth[m]||0)}],document.getElementById('clientMonthlyLegend'));
 }
 
 let clientCalYear=new Date().getFullYear(),clientCalMonth=new Date().getMonth();
