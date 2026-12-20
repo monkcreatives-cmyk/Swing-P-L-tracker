@@ -267,6 +267,18 @@ select:focus{border-color:var(--accent)}
 </div>
 </header>
 <div class="client-welcome"><h2 id="clientGreeting">Welcome</h2><p>Your trading performance dashboard</p></div>
+<div class="card" style="margin-bottom:20px">
+<h2>Upload Tradebook</h2>
+<div class="upload-zone" id="clientDropZone">
+<div class="icon">&#x1F4CA;</div>
+<strong>Drop XLSX / CSV here or click to browse</strong>
+<p>Zerodha Console &rarr; Reports &rarr; Tradebook / P&amp;L &rarr; Download</p>
+<input type="file" id="clientFileInput" accept=".xlsx,.xls,.csv" multiple>
+</div>
+<div class="actions">
+<button onclick="saveClientTrades()">Save Data</button>
+</div>
+</div>
 <div class="stats-row" id="clientStats"></div>
 <div class="charts-grid" id="clientChartsSection" style="display:none">
 <div class="card"><h2>Monthly P&amp;L</h2><div class="chart-container"><canvas id="clientMonthlyChart"></canvas></div><div class="chart-legend" id="clientMonthlyLegend"></div></div>
@@ -417,9 +429,14 @@ async function initClient(){
   document.getElementById('clientUserName').textContent=currentUser.name;
   document.getElementById('clientUserEmail').textContent=currentUser.email;
   document.getElementById('clientGreeting').textContent='Welcome, '+currentUser.name;
+  setupClientUpload();
   try{const r=await api('/api/client/data');clientData=r.trades.map(t=>({date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));renderClientDashboard();}
-  catch(e){document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Admin will upload your data.</div></div>';}
+  catch(e){document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Upload your tradebook file above.</div></div>';}
 }
+let clientPendingTrades=[];
+function setupClientUpload(){const dz=document.getElementById('clientDropZone');const fi=document.getElementById('clientFileInput');dz.onclick=()=>fi.click();fi.onchange=e=>handleClientUpload(e.target.files);dz.ondragover=e=>{e.preventDefault();dz.classList.add('dragover');};dz.ondragleave=()=>dz.classList.remove('dragover');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('dragover');handleClientUpload(e.dataTransfer.files);};}
+function handleClientUpload(files){Array.from(files).forEach(file=>{const isExcel=/\.xlsx?$/i.test(file.name);const reader=new FileReader();reader.onload=e=>{const trades=processFile(e.target.result,isExcel);clientPendingTrades=[...clientPendingTrades,...trades];if(!clientData)clientData=[];clientData=[...clientData,...trades];toast(trades.length+' trades loaded from '+file.name);renderClientDashboard();};if(isExcel)reader.readAsArrayBuffer(file);else reader.readAsText(file);});}
+async function saveClientTrades(){if(!clientPendingTrades.length){toast('No new trades to save',true);return;}try{await api('/api/client/trades',{method:'POST',body:JSON.stringify({trades:clientPendingTrades})});toast('Data saved!');clientPendingTrades=[];const r=await api('/api/client/data');clientData=r.trades.map(t=>({date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));renderClientDashboard();}catch(e){toast(e.message,true);}}
 function renderClientDashboard(){if(!clientData)return;const trades=clientData;const win=trades.filter(t=>(t.netPnl||0)>0);const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);const ch=trades.reduce((s,t)=>s+(t.charges||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Total Trades</div><div class="value">'+trades.length+'</div></div><div class="stat"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div><div class="stat"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';renderClientTrades();renderClientCharts();}
 function renderClientTrades(){if(!clientData)return;let trades=clientData;const mf=document.getElementById('clientMonthFilter').value;const tf=document.getElementById('clientTypeFilter').value;if(mf!=='all')trades=trades.filter(t=>t.month===mf);if(tf!=='all')trades=trades.filter(t=>t.type===tf);const tbody=document.getElementById('clientTradesBody');if(trades.length){tbody.innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');}else{tbody.innerHTML='<tr><td colspan="8" class="empty">No trades</td></tr>';}}
 function renderClientCharts(){if(!clientData)return;const byMonth={};clientData.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]=0;byMonth[m]+=(t.netPnl||0);});const months=Object.keys(byMonth).sort();const section=document.getElementById('clientChartsSection');section.style.display=months.length?'':'none';if(!months.length)return;drawBarChart(document.getElementById('clientMonthlyChart'),months,[{label:'Net P&L',data:months.map(m=>byMonth[m]||0)}],document.getElementById('clientMonthlyLegend'));let r=0;drawLineChart(document.getElementById('clientCumulativeChart'),months,[{label:'Cumulative',data:months.map(m=>{r+=(byMonth[m]||0);return r;}),color:'#6366f1'}],document.getElementById('clientCumulativeLegend'));}

@@ -202,6 +202,23 @@ app.get('/api/client/data', auth, (req, res) => {
   res.json({ client, trades });
 });
 
+app.post('/api/client/trades', auth, (req, res) => {
+  if (req.user.role !== 'client') return res.status(403).json({ error: 'Client only' });
+  const client = db.prepare('SELECT * FROM clients WHERE user_id = ?').get(req.user.id);
+  if (!client) return res.status(404).json({ error: 'No client profile found' });
+  const { trades } = req.body;
+  if (!trades || !trades.length) return res.status(400).json({ error: 'No trades' });
+
+  const insert = db.prepare(`INSERT INTO trades (client_id, date, symbol, type, buy_qty, buy_avg, sell_qty, sell_avg, pnl, charges, net_pnl, month, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const insertMany = db.transaction((trades) => {
+    for (const t of trades) {
+      insert.run(client.id, t.date || '', t.symbol || '', t.type || 'swing', t.buyQty || 0, t.buyAvg || 0, t.sellQty || 0, t.sellAvg || 0, t.pnl || 0, t.charges || 0, t.netPnl || 0, t.month || '', t.status || 'closed');
+    }
+  });
+  insertMany(trades);
+  res.json({ message: trades.length + ' trades added' });
+});
+
 // ===== ADMIN SUMMARY =====
 app.get('/api/admin/summary', auth, adminOnly, (req, res) => {
   const summary = db.prepare(`
