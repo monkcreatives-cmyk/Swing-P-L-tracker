@@ -170,6 +170,37 @@ th.sortable:hover{color:var(--accent2)}
 /* Two column layout */
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 @media(max-width:900px){.two-col{grid-template-columns:1fr}}
+/* Chart tooltip */
+.chart-tooltip{position:absolute;background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:8px 14px;font-size:.8rem;pointer-events:none;opacity:0;transition:opacity .15s;z-index:50;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.chart-tooltip.visible{opacity:1}
+.chart-tooltip .tt-month{color:var(--text2);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em}
+.chart-tooltip .tt-val{font-size:1rem;font-weight:700;margin-top:2px}
+/* Calendar P&L */
+.cal-wrap{margin-top:12px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.cal-nav{display:flex;align-items:center;gap:8px}
+.cal-nav select{padding:6px 28px 6px 10px;font-size:.8rem}
+.cal-nav .cal-month-label{font-size:1.1rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-width:140px;text-align:center}
+.cal-nav button{padding:6px 12px;font-size:.85rem;background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.cal-nav button:hover{border-color:var(--accent);color:var(--accent2)}
+.cal-nav .cal-today{padding:6px 14px;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.cal-stats-row{display:flex;align-items:center;gap:16px}
+.cal-stat{text-align:right}
+.cal-stat .cs-label{font-size:.6rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2)}
+.cal-stat .cs-value{font-size:1.1rem;font-weight:800}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr) auto;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.cal-head{background:var(--surface2);padding:8px 4px;text-align:center;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)}
+.cal-cell{background:var(--surface);padding:8px 6px;min-height:70px;position:relative;display:flex;flex-direction:column}
+.cal-cell.empty{background:var(--bg)}
+.cal-cell .cal-day{font-size:.7rem;color:var(--text2);margin-bottom:4px}
+.cal-cell .cal-pnl{font-size:.85rem;font-weight:700;margin-top:auto}
+.cal-cell .cal-trades{font-size:.6rem;color:var(--text2);text-transform:uppercase;margin-top:2px}
+.cal-cell.has-trade{background:var(--surface2)}
+.cal-week-cell{background:var(--surface2);padding:8px 10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;min-width:90px}
+.cal-week-cell .cw-label{font-size:.55rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:2px}
+.cal-week-cell .cw-value{font-size:.9rem;font-weight:800}
+.cal-week-cell .cw-days{font-size:.55rem;color:var(--text2);margin-top:1px}
+@media(max-width:768px){.cal-grid{grid-template-columns:repeat(7,1fr)}.cal-week-cell,.cal-head:last-child{display:none}}
 </style>
 </head>
 <body>
@@ -306,6 +337,7 @@ th.sortable:hover{color:var(--accent2)}
 </div>
 <div class="card" id="adminClientChartCard" style="display:none"><h2 id="adminClientChartTitle">Monthly P&amp;L</h2>
 <div class="chart-container"><canvas id="adminClientChart"></canvas></div><div class="chart-legend" id="adminClientChartLegend"></div></div>
+<div class="card" id="adminCalendarCard" style="display:none;margin-top:20px"><h2 id="adminCalendarTitle">Calendar P&amp;L</h2><div id="adminCalendar"></div></div>
 <div id="adminNoClient" class="empty"><div class="icon">&#x1F448;</div><p>Add a client and select them to upload trades</p></div>
 </div>
 </div>
@@ -374,6 +406,8 @@ th.sortable:hover{color:var(--accent2)}
 </div>
 </div>
 </div>
+<div class="card" style="margin-top:20px"><h2>Calendar P&amp;L</h2><div id="clientCalendar"></div></div>
+</div>
 
 <!-- Charges Tab -->
 <div class="tab-content" id="clientTab_charges" style="display:none">
@@ -431,6 +465,7 @@ th.sortable:hover{color:var(--accent2)}
 </div>
 
 </div>
+<div class="chart-tooltip" id="chartTooltip"><div class="tt-month"></div><div class="tt-val"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -470,7 +505,9 @@ function normalizeRow(row){const f=keys=>{for(const k of keys)if(row[k]!==undefi
 function processFile(fileData,isExcel){let rows=isExcel?parseXLSX(fileData):parseCSV(fileData);if(isZerodhaTradeBook(rows))return aggregateTradeBook(rows);return rows.map(normalizeRow).filter(t=>t.symbol);}
 
 // ===== CHARTS =====
-function drawBarChart(canvas,months,datasets,legend){const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;const rect=canvas.getBoundingClientRect();canvas.width=rect.width*dpr;canvas.height=280*dpr;ctx.scale(dpr,dpr);const W=rect.width,H=280;ctx.clearRect(0,0,W,H);if(!months.length){ctx.fillStyle='#8888a0';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('No data yet',W/2,H/2);if(legend)legend.innerHTML='';return;}const pad={top:20,right:20,bottom:50,left:70},cW=W-pad.left-pad.right,cH=H-pad.top-pad.bottom;let allV=[];datasets.forEach(ds=>ds.data.forEach(v=>allV.push(v)));let mx=Math.max(...allV,0),mn=Math.min(...allV,0);const rng=mx-mn||1;mx+=rng*.1;mn-=rng*.1;const tr=mx-mn;const yOf=v=>pad.top+cH-((v-mn)/tr)*cH,zY=yOf(0);ctx.strokeStyle='#2a2a3a';ctx.lineWidth=1;ctx.font='11px sans-serif';ctx.fillStyle='#8888a0';ctx.textAlign='right';for(let i=0;i<=5;i++){const v=mn+(tr*i/5),y=yOf(v);ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(W-pad.right,y);ctx.stroke();const l=Math.abs(v)>=100000?(v/100000).toFixed(1)+'L':Math.abs(v)>=1000?(v/1000).toFixed(0)+'K':v.toFixed(0);ctx.fillText(l,pad.left-8,y+4);}ctx.strokeStyle='#555';ctx.beginPath();ctx.moveTo(pad.left,zY);ctx.lineTo(W-pad.right,zY);ctx.stroke();const gW=cW/months.length,bg=Math.max(2,gW*.15);datasets.forEach((ds,di)=>{ds.data.forEach((v,mi)=>{const x=pad.left+mi*gW+bg,w=gW-bg*2,top=v>=0?yOf(v):zY,h=Math.abs(yOf(v)-zY);ctx.fillStyle=ds.color||(v>=0?'#22c55e':'#ef4444');if(h>0){const r=Math.min(3,h/2);ctx.beginPath();if(v>=0){ctx.moveTo(x,top+h);ctx.lineTo(x,top+r);ctx.quadraticCurveTo(x,top,x+r,top);ctx.lineTo(x+w-r,top);ctx.quadraticCurveTo(x+w,top,x+w,top+r);ctx.lineTo(x+w,top+h)}else{ctx.moveTo(x,top);ctx.lineTo(x,top+h-r);ctx.quadraticCurveTo(x,top+h,x+r,top+h);ctx.lineTo(x+w-r,top+h);ctx.quadraticCurveTo(x+w,top+h,x+w,top+h-r);ctx.lineTo(x+w,top)}ctx.fill();}});});ctx.fillStyle='#8888a0';ctx.font='10px sans-serif';ctx.textAlign='center';const mn2=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];months.forEach((m,i)=>{const[y,mo]=m.split('-');ctx.save();ctx.translate(pad.left+i*gW+gW/2,H-pad.bottom+16);if(months.length>8)ctx.rotate(-.5);ctx.fillText(mn2[parseInt(mo)-1]+' '+y.slice(2),0,0);ctx.restore();});if(legend){if(datasets.length>1)legend.innerHTML=datasets.map(ds=>'<div class="chart-legend-item"><div class="dot" style="background:'+ds.color+'"></div>'+esc(ds.label)+'</div>').join('');else legend.innerHTML='<div class="chart-legend-item"><div class="dot" style="background:#22c55e"></div>Profit</div><div class="chart-legend-item"><div class="dot" style="background:#ef4444"></div>Loss</div>';}}
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function drawBarChart(canvas,months,datasets,legend){const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;const rect=canvas.getBoundingClientRect();canvas.width=rect.width*dpr;canvas.height=280*dpr;ctx.scale(dpr,dpr);const W=rect.width,H=280;ctx.clearRect(0,0,W,H);canvas._barRects=[];if(!months.length){ctx.fillStyle='#8888a0';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('No data yet',W/2,H/2);if(legend)legend.innerHTML='';return;}const pad={top:20,right:20,bottom:50,left:70},cW=W-pad.left-pad.right,cH=H-pad.top-pad.bottom;let allV=[];datasets.forEach(ds=>ds.data.forEach(v=>allV.push(v)));let mx=Math.max(...allV,0),mn=Math.min(...allV,0);const rng=mx-mn||1;mx+=rng*.1;mn-=rng*.1;const tr=mx-mn;const yOf=v=>pad.top+cH-((v-mn)/tr)*cH,zY=yOf(0);ctx.strokeStyle='#2a2a3a';ctx.lineWidth=1;ctx.font='11px sans-serif';ctx.fillStyle='#8888a0';ctx.textAlign='right';for(let i=0;i<=5;i++){const v=mn+(tr*i/5),y=yOf(v);ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(W-pad.right,y);ctx.stroke();const l=Math.abs(v)>=100000?(v/100000).toFixed(1)+'L':Math.abs(v)>=1000?(v/1000).toFixed(0)+'K':v.toFixed(0);ctx.fillText(l,pad.left-8,y+4);}ctx.strokeStyle='#555';ctx.beginPath();ctx.moveTo(pad.left,zY);ctx.lineTo(W-pad.right,zY);ctx.stroke();const gW=cW/months.length,bg=Math.max(2,gW*.15);datasets.forEach((ds,di)=>{ds.data.forEach((v,mi)=>{const x=pad.left+mi*gW+bg,w=gW-bg*2,top=v>=0?yOf(v):zY,h=Math.abs(yOf(v)-zY);ctx.fillStyle=ds.color||(v>=0?'#22c55e':'#ef4444');canvas._barRects.push({x,w,top:Math.min(top,zY),h:Math.max(h,20),month:months[mi],val:v});if(h>0){const r=Math.min(3,h/2);ctx.beginPath();if(v>=0){ctx.moveTo(x,top+h);ctx.lineTo(x,top+r);ctx.quadraticCurveTo(x,top,x+r,top);ctx.lineTo(x+w-r,top);ctx.quadraticCurveTo(x+w,top,x+w,top+r);ctx.lineTo(x+w,top+h)}else{ctx.moveTo(x,top);ctx.lineTo(x,top+h-r);ctx.quadraticCurveTo(x,top+h,x+r,top+h);ctx.lineTo(x+w-r,top+h);ctx.quadraticCurveTo(x+w,top+h,x+w,top+h-r);ctx.lineTo(x+w,top)}ctx.fill();}});});ctx.fillStyle='#8888a0';ctx.font='10px sans-serif';ctx.textAlign='center';months.forEach((m,i)=>{const[y,mo]=m.split('-');ctx.save();ctx.translate(pad.left+i*gW+gW/2,H-pad.bottom+16);if(months.length>8)ctx.rotate(-.5);ctx.fillText(MN[parseInt(mo)-1]+' '+y.slice(2),0,0);ctx.restore();});if(legend){if(datasets.length>1)legend.innerHTML=datasets.map(ds=>'<div class="chart-legend-item"><div class="dot" style="background:'+ds.color+'"></div>'+esc(ds.label)+'</div>').join('');else legend.innerHTML='<div class="chart-legend-item"><div class="dot" style="background:#22c55e"></div>Profit</div><div class="chart-legend-item"><div class="dot" style="background:#ef4444"></div>Loss</div>';}
+if(!canvas._ttBound){canvas._ttBound=true;const tt=document.getElementById('chartTooltip');canvas.addEventListener('mousemove',e=>{const cr=canvas.getBoundingClientRect();const mx2=e.clientX-cr.left,my=e.clientY-cr.top;const dpr2=canvas.width/cr.width;const cx=mx2*dpr2/dpr,cy=my*dpr2/dpr;let hit=null;for(const b of canvas._barRects||[]){if(cx>=b.x&&cx<=b.x+b.w&&cy>=b.top&&cy<=b.top+b.h){hit=b;break;}}if(hit){const[hy,hmo]=hit.month.split('-');tt.querySelector('.tt-month').textContent=MN[parseInt(hmo)-1]+' '+hy;tt.querySelector('.tt-val').textContent=fmt(hit.val);tt.querySelector('.tt-val').className='tt-val '+(hit.val>=0?'profit-text':'loss-text');tt.style.left=(e.pageX+12)+'px';tt.style.top=(e.pageY-50)+'px';tt.classList.add('visible');}else{tt.classList.remove('visible');}});canvas.addEventListener('mouseleave',()=>{tt.classList.remove('visible');});}}
 function drawDonut(canvas,win,lose){const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;canvas.width=120*dpr;canvas.height=120*dpr;ctx.scale(dpr,dpr);const cx=60,cy=60,r=45,lw=14;ctx.clearRect(0,0,120,120);const total=win+lose||1;const winA=(win/total)*Math.PI*2;ctx.lineWidth=lw;ctx.lineCap='round';if(lose>0){ctx.beginPath();ctx.arc(cx,cy,r,winA-Math.PI/2,Math.PI*2-Math.PI/2);ctx.strokeStyle='#ef4444';ctx.stroke();}if(win>0){ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,winA-Math.PI/2);ctx.strokeStyle='#22c55e';ctx.stroke();}ctx.fillStyle='var(--text)';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const pct=total>0?Math.round((win/total)*100):0;ctx.fillText(pct+'%',cx,cy-6);ctx.font='10px sans-serif';ctx.fillStyle='#8888a0';ctx.fillText('Win Rate',cx,cy+12);}
 
 // ===== AUTH ACTIONS =====
@@ -555,7 +592,7 @@ function renderGlobalStats(){let pnl=0,ch=0,tr=0;allClients.forEach(c=>{const tr
 function renderClientList(){const list=document.getElementById('adminClientList');if(!allClients.length){list.innerHTML='<div class="empty" style="padding:16px"><p>No clients yet</p></div>';return;}list.innerHTML=allClients.map(c=>{const active=c.id===activeClientId?' active':'';const trades=(allTrades[c.id]||[]).length;const pnl=(allTrades[c.id]||[]).reduce((s,t)=>s+(t.netPnl||0),0);return'<div class="client-item'+active+'" onclick="selectClient('+c.id+')"><div><div class="name">'+esc(c.name)+'</div><div class="count">'+trades+' trades &middot; <span class="'+pnlClass(pnl)+'">'+fmt(pnl)+'</span></div></div><button class="remove" onclick="removeClient('+c.id+',event)" title="Remove">&times;</button></div>';}).join('');}
 let adminSortCol=null,adminSortAsc=true;
 function sortAdminTrades(col){if(adminSortCol===col)adminSortAsc=!adminSortAsc;else{adminSortCol=col;adminSortAsc=true;}renderAdminTrades();}
-function renderAdminTrades(){const uploadCard=document.getElementById('adminUploadCard');const tradesCard=document.getElementById('adminTradesCard');const noClient=document.getElementById('adminNoClient');const statsEl=document.getElementById('adminClientStats');const chartCard=document.getElementById('adminClientChartCard');if(!activeClientId){uploadCard.style.display='none';tradesCard.style.display='none';chartCard.style.display='none';statsEl.innerHTML='';noClient.style.display='';return;}const client=allClients.find(c=>c.id===activeClientId);if(!client){noClient.style.display='';return;}noClient.style.display='none';uploadCard.style.display='';document.getElementById('adminUploadTitle').textContent='Upload \u2014 '+client.name;let trades=[...(allTrades[activeClientId]||[])];const mf=document.getElementById('adminMonthFilter').value;const tf=document.getElementById('adminTypeFilter').value;if(mf!=='all')trades=trades.filter(t=>t.month===mf);if(tf!=='all')trades=trades.filter(t=>t.type===tf);if(adminSortCol){trades.sort((a,b)=>{let va=a[adminSortCol],vb=b[adminSortCol];if(typeof va==='string')va=(va||'').toLowerCase();if(typeof vb==='string')vb=(vb||'').toLowerCase();if(typeof va==='number'&&typeof vb==='number')return adminSortAsc?va-vb:vb-va;return adminSortAsc?String(va).localeCompare(String(vb)):String(vb).localeCompare(String(va));});}const win=trades.filter(t=>(t.netPnl||0)>0);const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0),ch=trades.reduce((s,t)=>s+(t.charges||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';statsEl.innerHTML='<div class="stat"><div class="label">Trades</div><div class="value">'+trades.length+'</div></div><div class="stat glow-blue"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div><div class="stat '+(pnl>=0?'glow-green':'glow-red')+'"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat glow-orange"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';updateMonthFilter('adminMonthFilter');document.querySelectorAll('[id^="asort_"]').forEach(el=>{el.className='sort-icon';});if(adminSortCol){const si=document.getElementById('asort_'+adminSortCol);if(si)si.className='sort-icon '+(adminSortAsc?'asc':'desc');}if(trades.length){tradesCard.style.display='';document.getElementById('adminTradesBody').innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');renderAdminClientChart(allTrades[activeClientId]||[],client.name);chartCard.style.display='';}else{tradesCard.style.display='none';chartCard.style.display='none';}}
+function renderAdminTrades(){const uploadCard=document.getElementById('adminUploadCard');const tradesCard=document.getElementById('adminTradesCard');const noClient=document.getElementById('adminNoClient');const statsEl=document.getElementById('adminClientStats');const chartCard=document.getElementById('adminClientChartCard');const calCard=document.getElementById('adminCalendarCard');if(!activeClientId){uploadCard.style.display='none';tradesCard.style.display='none';chartCard.style.display='none';calCard.style.display='none';statsEl.innerHTML='';noClient.style.display='';return;}const client=allClients.find(c=>c.id===activeClientId);if(!client){noClient.style.display='';return;}noClient.style.display='none';uploadCard.style.display='';document.getElementById('adminUploadTitle').textContent='Upload \u2014 '+client.name;let trades=[...(allTrades[activeClientId]||[])];const mf=document.getElementById('adminMonthFilter').value;const tf=document.getElementById('adminTypeFilter').value;if(mf!=='all')trades=trades.filter(t=>t.month===mf);if(tf!=='all')trades=trades.filter(t=>t.type===tf);if(adminSortCol){trades.sort((a,b)=>{let va=a[adminSortCol],vb=b[adminSortCol];if(typeof va==='string')va=(va||'').toLowerCase();if(typeof vb==='string')vb=(vb||'').toLowerCase();if(typeof va==='number'&&typeof vb==='number')return adminSortAsc?va-vb:vb-va;return adminSortAsc?String(va).localeCompare(String(vb)):String(vb).localeCompare(String(va));});}const win=trades.filter(t=>(t.netPnl||0)>0);const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0),ch=trades.reduce((s,t)=>s+(t.charges||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';statsEl.innerHTML='<div class="stat"><div class="label">Trades</div><div class="value">'+trades.length+'</div></div><div class="stat glow-blue"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div><div class="stat '+(pnl>=0?'glow-green':'glow-red')+'"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat glow-orange"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';updateMonthFilter('adminMonthFilter');document.querySelectorAll('[id^="asort_"]').forEach(el=>{el.className='sort-icon';});if(adminSortCol){const si=document.getElementById('asort_'+adminSortCol);if(si)si.className='sort-icon '+(adminSortAsc?'asc':'desc');}if(trades.length){tradesCard.style.display='';document.getElementById('adminTradesBody').innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');renderAdminClientChart(allTrades[activeClientId]||[],client.name);chartCard.style.display='';document.getElementById('adminCalendarTitle').textContent='Calendar P&L \u2014 '+client.name;calCard.style.display='';renderCalendar('adminCalendar',allTrades[activeClientId]||[],'admin');}else{tradesCard.style.display='none';chartCard.style.display='none';calCard.style.display='none';}}
 function renderAdminClientChart(trades,name){const byMonth={};trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]=0;byMonth[m]+=(t.netPnl||0);});const months=Object.keys(byMonth).sort();document.getElementById('adminClientChartTitle').textContent='Monthly P&L \u2014 '+name;drawBarChart(document.getElementById('adminClientChart'),months,[{label:name,data:months.map(m=>byMonth[m]||0)}],document.getElementById('adminClientChartLegend'));}
 function renderSummary(){const tbody=document.getElementById('adminSummaryBody');if(!allClients.length){tbody.innerHTML='<tr><td colspan="6" class="empty">No clients yet</td></tr>';return;}let gP=0,gT=0,gW=0,gL=0;tbody.innerHTML=allClients.map(c=>{const trades=allTrades[c.id]||[];const win=trades.filter(t=>(t.netPnl||0)>0),lose=trades.filter(t=>(t.netPnl||0)<0);const net=trades.reduce((s,t)=>s+(t.netPnl||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';gP+=net;gT+=trades.length;gW+=win.length;gL+=lose.length;return'<tr><td><strong>'+esc(c.name)+'</strong></td><td>'+trades.length+'</td><td class="profit-text">'+win.length+'</td><td class="loss-text">'+lose.length+'</td><td>'+wr+'%</td><td class="'+pnlClass(net)+'"><strong>'+fmt(net)+'</strong></td></tr>';}).join('');const gWR=gT?((gW/gT)*100).toFixed(1):'0';tbody.innerHTML+='<tr style="background:var(--surface2);font-weight:700"><td>TOTAL</td><td>'+gT+'</td><td class="profit-text">'+gW+'</td><td class="loss-text">'+gL+'</td><td>'+gWR+'%</td><td class="'+pnlClass(gP)+'">'+fmt(gP)+'</td></tr>';}
 function updateMonthFilter(selectId){const sel=document.getElementById(selectId);if(!sel)return;const months=new Set();const src=selectId==='clientMonthFilter'?(clientData||[]):Object.values(allTrades).flat();src.forEach(t=>{if(t.month&&t.month!=='Unknown')months.add(t.month);});const sorted=Array.from(months).sort().reverse();const cur=sel.value;sel.innerHTML='<option value="all">All Months</option>'+sorted.map(m=>'<option value="'+m+'">'+formatMonth(m)+'</option>').join('');if(sorted.includes(cur))sel.value=cur;}
@@ -635,10 +672,13 @@ function renderHoldings(){
   }).join('');
 }
 
+let clientCalYear=new Date().getFullYear(),clientCalMonth=new Date().getMonth();
 function renderROC(){
   const trades=clientData||[];
   const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);
-  const invested=trades.reduce((s,t)=>s+(t.buyQty*t.buyAvg||0),0);
+  const closedTrades=trades.filter(t=>t.status==='closed');
+  const closedInvested=closedTrades.reduce((s,t)=>s+((t.buyQty*t.buyAvg)||0),0);
+  const closedPnl=closedTrades.reduce((s,t)=>s+(t.netPnl||0),0);
   const capital=clientCapital||0;
   const roc=capital>0?(pnl/capital)*100:0;
   const pctClamped=Math.min(Math.max(roc,-100),100);
@@ -652,8 +692,9 @@ function renderROC(){
   pctEl.style.color=roc>=0?'var(--green)':'var(--red)';
   document.getElementById('rocCapital').textContent=fmt(capital);
   document.getElementById('rocPnl').innerHTML='<span class="'+pnlClass(pnl)+'">'+fmt(pnl)+'</span>';
-  document.getElementById('rocInvested').textContent=fmt(invested);
-  document.getElementById('rocCurrent').textContent=fmt(invested+pnl);
+  document.getElementById('rocInvested').textContent=fmt(closedInvested);
+  document.getElementById('rocCurrent').textContent=fmt(closedInvested+closedPnl);
+  renderCalendar('clientCalendar',trades,'client');
 }
 
 let overallChargesValue=0;
@@ -698,6 +739,58 @@ function renderClientTrades(){
   const tbody=document.getElementById('clientTradesBody');
   if(trades.length){tbody.innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');}
   else{tbody.innerHTML='<tr><td colspan="8" class="empty">No trades</td></tr>';}
+}
+
+// ===== CALENDAR P&L =====
+let adminCalYear=new Date().getFullYear(),adminCalMonth=new Date().getMonth();
+function calNav(prefix,dir){if(prefix==='client'){if(dir==='prev'){clientCalMonth--;if(clientCalMonth<0){clientCalMonth=11;clientCalYear--;}}else if(dir==='next'){clientCalMonth++;if(clientCalMonth>11){clientCalMonth=0;clientCalYear++;}}else if(dir==='today'){clientCalYear=new Date().getFullYear();clientCalMonth=new Date().getMonth();}renderCalendar('clientCalendar',clientData||[],'client');}else{if(dir==='prev'){adminCalMonth--;if(adminCalMonth<0){adminCalMonth=11;adminCalYear--;}}else if(dir==='next'){adminCalMonth++;if(adminCalMonth>11){adminCalMonth=0;adminCalYear++;}}else if(dir==='today'){adminCalYear=new Date().getFullYear();adminCalMonth=new Date().getMonth();}renderCalendar('adminCalendar',allTrades[activeClientId]||[],'admin');}}
+function calSetYear(prefix,yr){if(prefix==='client'){clientCalYear=parseInt(yr);renderCalendar('clientCalendar',clientData||[],'client');}else{adminCalYear=parseInt(yr);renderCalendar('adminCalendar',allTrades[activeClientId]||[],'admin');}}
+function parseDateStr(d){if(!d)return null;let dt=new Date(d);if(!isNaN(dt))return dt;const m=d.match(/(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);if(m){dt=new Date(m[3],m[2]-1,m[1]);if(!isNaN(dt))return dt;}return null;}
+function renderCalendar(containerId,trades,prefix){
+  const el=document.getElementById(containerId);if(!el)return;
+  const yr=prefix==='client'?clientCalYear:adminCalYear;
+  const mo=prefix==='client'?clientCalMonth:adminCalMonth;
+  const dailyPnl={},dailyCnt={};
+  (trades||[]).forEach(t=>{const dt=parseDateStr(t.date);if(!dt)return;if(dt.getFullYear()===yr&&dt.getMonth()===mo){const key=dt.getDate();dailyPnl[key]=(dailyPnl[key]||0)+(t.netPnl||0);dailyCnt[key]=(dailyCnt[key]||0)+1;}});
+  const firstDay=new Date(yr,mo,1);const daysInMonth=new Date(yr,mo+1,0).getDate();
+  let startDow=(firstDay.getDay()+6)%7;
+  const activeDays=Object.keys(dailyPnl).length;
+  const monthTotal=Object.values(dailyPnl).reduce((s,v)=>s+v,0);
+  const curYr=new Date().getFullYear();
+  const yrOpts=[];for(let y=curYr-5;y<=curYr+1;y++)yrOpts.push('<option value="'+y+'"'+(y===yr?' selected':'')+'>'+y+'</option>');
+  let html='<div class="cal-wrap"><div class="cal-header"><div class="cal-nav">';
+  html+='<div class="select-wrap"><select onchange="calSetYear(\''+prefix+'\',this.value)">'+yrOpts.join('')+'</select></div>';
+  html+='<button onclick="calNav(\''+prefix+'\',\'prev\')">&lsaquo;</button>';
+  html+='<span class="cal-month-label">'+MN[mo]+' '+yr+'</span>';
+  html+='<button onclick="calNav(\''+prefix+'\',\'next\')">&rsaquo;</button>';
+  html+='<button class="cal-today" onclick="calNav(\''+prefix+'\',\'today\')">This Month</button>';
+  html+='</div><div class="cal-stats-row">';
+  html+='<div class="cal-stat"><div class="cs-label">Monthly Stats</div><div class="cs-value '+pnlClass(monthTotal)+'">'+fmt(monthTotal)+'</div></div>';
+  html+='<div class="cal-stat"><div class="cs-label">Active Days</div><div class="cs-value">'+activeDays+'</div></div>';
+  html+='</div></div>';
+  html+='<div class="cal-grid">';
+  ['MON','TUE','WED','THU','FRI','SAT','SUN'].forEach(d=>html+='<div class="cal-head">'+d+'</div>');
+  html+='<div class="cal-head">WEEK</div>';
+  let weekPnl=0,weekDays=0,weekNum=1;
+  for(let i=0;i<startDow;i++){html+='<div class="cal-cell empty"></div>';};
+  for(let day=1;day<=daysInMonth;day++){
+    const pnl=dailyPnl[day],cnt=dailyCnt[day]||0;
+    const hasTrade=pnl!==undefined;
+    html+='<div class="cal-cell'+(hasTrade?' has-trade':'')+'">';
+    html+='<div class="cal-day">'+day+'</div>';
+    if(hasTrade){html+='<div class="cal-pnl '+pnlClass(pnl)+'">'+(pnl>=0?'+':'')+fmt(pnl)+'</div>';html+='<div class="cal-trades">'+cnt+' trade'+(cnt>1?'s':'')+'</div>';weekPnl+=pnl;weekDays++;}
+    html+='</div>';
+    const dow=(startDow+day-1)%7;
+    if(dow===6||day===daysInMonth){
+      html+='<div class="cal-week-cell"><div class="cw-label">WEEKLY</div><div class="cw-value '+pnlClass(weekPnl)+'">'+(weekPnl!==0?fmt(weekPnl):'-')+'</div><div class="cw-days">'+weekDays+' active day'+(weekDays!==1?'s':'')+'</div></div>';
+      weekPnl=0;weekDays=0;weekNum++;
+      if(day<daysInMonth){/* next row padding not needed, grid handles it */}
+    }
+  }
+  const lastDow=(startDow+daysInMonth-1)%7;
+  if(lastDow<6){for(let i=lastDow+1;i<7;i++)html+='<div class="cal-cell empty"></div>';}
+  html+='</div></div>';
+  el.innerHTML=html;
 }
 
 window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(currentUser?.role==='admin'&&activeClientId)renderAdminTrades();else if(currentUser?.role==='client')renderClientDashboard();},150);});
