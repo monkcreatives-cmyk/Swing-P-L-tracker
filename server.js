@@ -62,6 +62,9 @@ db.exec(`
   );
 `);
 
+// Add capital column for existing DBs
+try { db.exec('ALTER TABLE clients ADD COLUMN capital REAL DEFAULT 0'); } catch(e) {}
+
 // ===== AUTH MIDDLEWARE =====
 function auth(req, res, next) {
   const token = req.headers.authorization?.replace('Bearer ', '');
@@ -236,6 +239,39 @@ app.delete('/api/client/trades', auth, (req, res) => {
   if (!client) return res.status(404).json({ error: 'No client profile found' });
   db.prepare('DELETE FROM trades WHERE client_id = ?').run(client.id);
   res.json({ message: 'All trades cleared' });
+});
+
+// ===== CAPITAL =====
+app.put('/api/admin/clients/:id/capital', auth, adminOnly, (req, res) => {
+  const { capital } = req.body;
+  db.prepare('UPDATE clients SET capital = ? WHERE id = ?').run(parseFloat(capital) || 0, req.params.id);
+  res.json({ message: 'Capital updated' });
+});
+
+app.put('/api/client/capital', auth, (req, res) => {
+  if (req.user.role !== 'client') return res.status(403).json({ error: 'Client only' });
+  const client = db.prepare('SELECT * FROM clients WHERE user_id = ?').get(req.user.id);
+  if (!client) return res.status(404).json({ error: 'No client profile found' });
+  db.prepare('UPDATE clients SET capital = ? WHERE id = ?').run(parseFloat(req.body.capital) || 0, client.id);
+  res.json({ message: 'Capital updated' });
+});
+
+// ===== TRADE CHARGES UPDATE =====
+app.patch('/api/admin/trades/:tradeId', auth, adminOnly, (req, res) => {
+  const ch = parseFloat(req.body.charges) || 0;
+  db.prepare('UPDATE trades SET charges = ?, net_pnl = pnl - ? WHERE id = ?').run(ch, ch, req.params.tradeId);
+  res.json({ message: 'Updated' });
+});
+
+app.patch('/api/client/trades/:tradeId', auth, (req, res) => {
+  if (req.user.role !== 'client') return res.status(403).json({ error: 'Client only' });
+  const client = db.prepare('SELECT * FROM clients WHERE user_id = ?').get(req.user.id);
+  if (!client) return res.status(404).json({ error: 'No client profile found' });
+  const trade = db.prepare('SELECT * FROM trades WHERE id = ? AND client_id = ?').get(req.params.tradeId, client.id);
+  if (!trade) return res.status(404).json({ error: 'Trade not found' });
+  const ch = parseFloat(req.body.charges) || 0;
+  db.prepare('UPDATE trades SET charges = ?, net_pnl = pnl - ? WHERE id = ?').run(ch, ch, req.params.tradeId);
+  res.json({ message: 'Updated' });
 });
 
 // ===== ADMIN SUMMARY =====

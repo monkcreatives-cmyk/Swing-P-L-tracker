@@ -7,7 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a26;--border:#2a2a3a;--text:#e8e8ef;--text2:#8888a0;--accent:#6366f1;--accent2:#818cf8;--green:#22c55e;--red:#ef4444;--orange:#f59e0b;--blue:#3b82f6}
+:root{--bg:#0a0a0f;--surface:#12121a;--surface2:#1a1a26;--surface3:#22222f;--border:#2a2a3a;--border2:#353548;--text:#e8e8ef;--text2:#8888a0;--accent:#6366f1;--accent2:#818cf8;--accent-glow:rgba(99,102,241,.15);--green:#22c55e;--green-glow:rgba(34,197,94,.12);--red:#ef4444;--red-glow:rgba(239,68,68,.12);--orange:#f59e0b;--blue:#3b82f6;--cyan:#06b6d4;--purple:#a855f7}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
 .app{max-width:1100px;margin:0 auto;padding:20px}
 header{display:flex;align-items:center;justify-content:space-between;padding:20px 0;border-bottom:1px solid var(--border);margin-bottom:24px;flex-wrap:wrap;gap:10px}
@@ -41,6 +41,8 @@ header h1 .brand{color:var(--accent2)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
 .card h2{font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:16px;display:flex;align-items:center;gap:8px}
 .card h2::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px}
+.glow-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;position:relative;overflow:hidden}
+.glow-card::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 30%,var(--accent-glow),transparent 60%);opacity:.5;pointer-events:none}
 .client-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;max-height:300px;overflow-y:auto}
 .client-item{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border:1px solid transparent;border-radius:8px;cursor:pointer;transition:.15s}
 .client-item:hover{border-color:var(--accent)}
@@ -50,7 +52,7 @@ header h1 .brand{color:var(--accent2)}
 .client-item .remove{background:none;border:none;color:var(--red);cursor:pointer;font-size:1rem;opacity:.4;transition:.15s;padding:0 4px}
 .client-item .remove:hover{opacity:1}
 .add-form{display:flex;gap:8px}
-input[type="text"],input[type="search"]{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.85rem;outline:none;transition:.15s}
+input[type="text"],input[type="search"],input[type="number"]{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.85rem;outline:none;transition:.15s}
 input:focus{border-color:var(--accent)}
 input::placeholder{color:var(--text2)}
 button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:.85rem;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
@@ -61,6 +63,8 @@ button.danger:hover{background:rgba(239,68,68,.25)}
 button.small{padding:4px 10px;font-size:.75rem}
 button.approve{background:rgba(34,197,94,.15);color:var(--green);font-size:.75rem;padding:5px 12px}
 button.approve:hover{background:rgba(34,197,94,.25)}
+button.secondary{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+button.secondary:hover{border-color:var(--accent);color:var(--accent2)}
 button.logout{background:var(--surface2);border:1px solid var(--border);color:var(--text2);padding:6px 14px;font-size:.75rem;border-radius:8px}
 button.logout:hover{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.08)}
 .upload-zone{border:2px dashed var(--border);border-radius:10px;padding:30px 20px;text-align:center;cursor:pointer;transition:.2s;margin-bottom:12px}
@@ -69,11 +73,15 @@ button.logout:hover{border-color:var(--red);color:var(--red);background:rgba(239
 .upload-zone .icon{font-size:2rem;margin-bottom:4px}
 .upload-zone input{display:none}
 .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
-.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden}
 .stat .label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:6px}
 .stat .value{font-size:1.3rem;font-weight:700}
 .stat .value.profit{color:var(--green)}
 .stat .value.loss{color:var(--red)}
+.stat.glow-green{border-color:rgba(34,197,94,.3);background:linear-gradient(135deg,var(--surface),rgba(34,197,94,.06))}
+.stat.glow-red{border-color:rgba(239,68,68,.3);background:linear-gradient(135deg,var(--surface),rgba(239,68,68,.06))}
+.stat.glow-blue{border-color:rgba(99,102,241,.3);background:linear-gradient(135deg,var(--surface),rgba(99,102,241,.06))}
+.stat.glow-orange{border-color:rgba(245,158,11,.3);background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.06))}
 .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 th{background:var(--surface2);padding:10px 14px;text-align:left;font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);position:sticky;top:0}
@@ -99,8 +107,6 @@ select:focus{border-color:var(--accent)}
 .tag.intraday{background:rgba(59,130,246,.15);color:var(--blue)}
 .tag.open{background:rgba(245,158,11,.15);color:var(--orange)}
 .tag.closed{background:rgba(34,197,94,.15);color:var(--green)}
-.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
-@media(max-width:900px){.charts-grid{grid-template-columns:1fr}}
 .chart-container canvas{width:100%;height:280px;display:block;border-radius:8px}
 .chart-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
 .chart-legend-item{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--text2)}
@@ -109,7 +115,8 @@ select:focus{border-color:var(--accent)}
 .chart-tab{padding:6px 14px;border-radius:6px;font-size:.8rem;font-weight:500;cursor:pointer;background:var(--surface2);border:1px solid var(--border);color:var(--text2);transition:.15s}
 .chart-tab:hover{border-color:var(--accent)}
 .chart-tab.active{background:rgba(99,102,241,.15);border-color:var(--accent);color:var(--accent2)}
-.client-welcome{background:linear-gradient(135deg,rgba(99,102,241,.1),rgba(34,197,94,.05));border:1px solid var(--border);border-radius:16px;padding:32px;margin-bottom:24px;text-align:center}
+.client-welcome{background:linear-gradient(135deg,rgba(99,102,241,.12),rgba(34,197,94,.06));border:1px solid var(--border);border-radius:16px;padding:32px;margin-bottom:24px;text-align:center;position:relative;overflow:hidden}
+.client-welcome::after{content:'';position:absolute;top:0;right:0;width:200px;height:200px;background:radial-gradient(circle,rgba(99,102,241,.08),transparent 70%);pointer-events:none}
 .client-welcome h2{font-size:1.3rem;margin-bottom:8px}
 .client-welcome p{color:var(--text2);font-size:.9rem}
 .pending-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;gap:8px;flex-wrap:wrap}
@@ -119,6 +126,44 @@ select:focus{border-color:var(--accent)}
 .pending-row .pdate{font-size:.65rem;color:var(--text2)}
 .pending-row .pactions{display:flex;gap:4px}
 .pending-count{background:var(--red);color:#fff;font-size:.65rem;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;margin-left:6px}
+/* View Tabs */
+.view-tabs{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:24px;overflow-x:auto}
+.view-tab{flex:1;padding:10px 16px;border-radius:8px;font-size:.85rem;font-weight:600;cursor:pointer;text-align:center;color:var(--text2);transition:.2s;border:none;background:transparent;white-space:nowrap}
+.view-tab:hover{color:var(--text);background:var(--surface2)}
+.view-tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(99,102,241,.3)}
+.tab-content{animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+/* ROC Gauge */
+.roc-wrap{display:flex;flex-direction:column;align-items:center;gap:20px;padding:20px}
+.roc-ring{position:relative;width:200px;height:200px}
+.roc-ring svg{transform:rotate(-90deg)}
+.roc-ring .roc-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.roc-center .roc-pct{font-size:2.4rem;font-weight:800;line-height:1}
+.roc-center .roc-label{font-size:.75rem;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.roc-details{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%;max-width:400px}
+.roc-detail{background:var(--surface2);border-radius:10px;padding:14px;text-align:center}
+.roc-detail .rd-label{font-size:.7rem;text-transform:uppercase;color:var(--text2);letter-spacing:.06em;margin-bottom:4px}
+.roc-detail .rd-value{font-size:1.1rem;font-weight:700}
+/* Capital input */
+.capital-input-row{display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:24px;flex-wrap:wrap}
+.capital-input-row input{max-width:220px;text-align:center;font-size:1.1rem;padding:10px 16px;font-weight:600}
+/* Charges table */
+.charges-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-size:.85rem;width:90px;text-align:right;outline:none;transition:.15s}
+.charges-input:focus{border-color:var(--accent);background:var(--surface3)}
+/* Donut */
+.donut-wrap{display:flex;align-items:center;gap:24px;padding:12px 0}
+.donut-wrap canvas{width:120px;height:120px}
+.donut-stats{display:flex;flex-direction:column;gap:8px}
+.donut-stat{display:flex;align-items:center;gap:8px;font-size:.85rem}
+.donut-stat .dot{width:12px;height:12px;border-radius:3px}
+/* Holdings */
+.holding-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.holding-row .h-sym{font-weight:600;font-size:.9rem}
+.holding-row .h-qty{font-size:.8rem;color:var(--text2)}
+.holding-row .h-val{font-weight:700}
+/* Two column layout */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -146,7 +191,7 @@ select:focus{border-color:var(--accent)}
 <div id="loginScreen" style="display:none">
 <div class="screen" style="min-height:auto;padding-bottom:0">
 <div class="icon">&#x1F4CA;</div>
-<h2>Zerodha P&amp;L Tracker</h2>
+<h2>Swing P&amp;L Tracker</h2>
 <p>Login to access your trading dashboard</p>
 </div>
 <div style="display:flex;justify-content:center;padding-bottom:40px">
@@ -166,7 +211,7 @@ select:focus{border-color:var(--accent)}
 <div id="registerScreen" style="display:none">
 <div class="screen" style="min-height:auto;padding-bottom:0">
 <div class="icon">&#x1F4CA;</div>
-<h2>Zerodha P&amp;L Tracker</h2>
+<h2>Swing P&amp;L Tracker</h2>
 <p>Register to view your trading dashboard. The admin will approve your access.</p>
 </div>
 <div style="display:flex;justify-content:center;padding-bottom:40px">
@@ -188,10 +233,10 @@ select:focus{border-color:var(--accent)}
 <p>Your registration has been submitted. The admin will review and approve your access.</p>
 </div>
 
-<!-- ADMIN VIEW -->
+<!-- ==================== ADMIN VIEW ==================== -->
 <div id="adminView" style="display:none">
 <header>
-<h1><span class="brand">Zerodha</span> P&amp;L Tracker</h1>
+<h1><span class="brand">Swing</span> P&amp;L Tracker</h1>
 <div class="header-right">
 <div class="user-info"><div class="user-name" id="adminName">Admin</div><div class="user-email" id="adminEmail"></div></div>
 <div class="role-badge admin">ADMIN</div>
@@ -244,14 +289,10 @@ select:focus{border-color:var(--accent)}
 <tbody id="adminTradesBody"></tbody></table>
 </div>
 </div>
+<div class="card" id="adminClientChartCard" style="display:none"><h2 id="adminClientChartTitle">Monthly P&amp;L</h2>
+<div class="chart-container"><canvas id="adminClientChart"></canvas></div><div class="chart-legend" id="adminClientChartLegend"></div></div>
 <div id="adminNoClient" class="empty"><div class="icon">&#x1F448;</div><p>Add a client and select them to upload trades</p></div>
 </div>
-</div>
-<div class="charts-grid" id="adminChartsSection" style="display:none">
-<div class="card"><h2>Monthly P&amp;L</h2>
-<div class="chart-tabs"><div class="chart-tab active" onclick="setChartMode('combined',this)">Combined</div><div class="chart-tab" onclick="setChartMode('perClient',this)">Per Client</div></div>
-<div class="chart-container"><canvas id="adminMonthlyChart"></canvas></div><div class="chart-legend" id="adminMonthlyLegend"></div></div>
-<div class="card"><h2>Cumulative P&amp;L</h2><div class="chart-container"><canvas id="adminCumulativeChart"></canvas></div><div class="chart-legend" id="adminCumulativeLegend"></div></div>
 </div>
 <div class="card" style="margin-top:20px"><h2>All Clients Summary</h2>
 <div class="table-wrap"><table><thead><tr><th>Client</th><th>Trades</th><th>Winning</th><th>Losing</th><th>Win %</th><th>Net P&amp;L</th></tr></thead>
@@ -259,10 +300,10 @@ select:focus{border-color:var(--accent)}
 </div>
 </div>
 
-<!-- CLIENT VIEW -->
+<!-- ==================== CLIENT VIEW ==================== -->
 <div id="clientView" style="display:none">
 <header>
-<h1><span class="brand">Zerodha</span> P&amp;L Tracker</h1>
+<h1><span class="brand">Swing</span> P&amp;L Tracker</h1>
 <div class="header-right">
 <div class="user-info"><div class="user-name" id="clientUserName"></div><div class="user-email" id="clientUserEmail"></div></div>
 <div class="role-badge client">CLIENT</div>
@@ -270,7 +311,87 @@ select:focus{border-color:var(--accent)}
 </div>
 </header>
 <div class="client-welcome"><h2 id="clientGreeting">Welcome</h2><p>Your trading performance dashboard</p></div>
-<div class="card" style="margin-bottom:20px">
+
+<!-- Tabs -->
+<div class="view-tabs" id="clientTabs">
+<div class="view-tab active" onclick="switchClientTab('dashboard')">Dashboard</div>
+<div class="view-tab" onclick="switchClientTab('capital')">ROC &amp; Capital</div>
+<div class="view-tab" onclick="switchClientTab('charges')">Charges</div>
+<div class="view-tab" onclick="switchClientTab('trades')">Trades</div>
+<div class="view-tab" onclick="switchClientTab('upload')">Upload</div>
+</div>
+
+<!-- Dashboard Tab -->
+<div class="tab-content" id="clientTab_dashboard">
+<div class="stats-row" id="clientStats"></div>
+<div class="two-col">
+<div class="card"><h2>Win / Loss Ratio</h2>
+<div class="donut-wrap"><canvas id="clientDonut" width="120" height="120"></canvas>
+<div class="donut-stats" id="clientDonutStats"></div></div></div>
+<div class="card"><h2>Monthly P&amp;L</h2>
+<div class="chart-container"><canvas id="clientMonthlyChart"></canvas></div>
+<div class="chart-legend" id="clientMonthlyLegend"></div></div>
+</div>
+<div class="card" style="margin-top:20px" id="clientHoldingsCard"><h2>Open Holdings</h2>
+<div id="clientHoldings"></div></div>
+</div>
+
+<!-- ROC & Capital Tab -->
+<div class="tab-content" id="clientTab_capital" style="display:none">
+<div class="glow-card">
+<h2 style="text-align:center;margin-bottom:20px;justify-content:center">Set Your Invested Capital</h2>
+<div class="capital-input-row">
+<span style="font-size:1.2rem;font-weight:700;color:var(--text2)">&#8377;</span>
+<input type="number" id="clientCapitalInput" placeholder="Enter capital amount" style="max-width:220px;text-align:center;font-size:1.1rem;padding:10px 16px;font-weight:600">
+<button onclick="saveClientCapital()">Save</button>
+</div>
+<div class="roc-wrap">
+<div class="roc-ring">
+<svg width="200" height="200"><circle cx="100" cy="100" r="85" fill="none" stroke="var(--surface2)" stroke-width="12"/><circle id="rocArc" cx="100" cy="100" r="85" fill="none" stroke="var(--accent)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 534" /></svg>
+<div class="roc-center"><div class="roc-pct" id="rocPct">0%</div><div class="roc-label">Return on Capital</div></div>
+</div>
+<div class="roc-details">
+<div class="roc-detail"><div class="rd-label">Capital Deployed</div><div class="rd-value" id="rocCapital">&#8377;0</div></div>
+<div class="roc-detail"><div class="rd-label">Net P&amp;L</div><div class="rd-value" id="rocPnl">&#8377;0</div></div>
+<div class="roc-detail"><div class="rd-label">Total Investment</div><div class="rd-value" id="rocInvested">&#8377;0</div></div>
+<div class="roc-detail"><div class="rd-label">Current Value</div><div class="rd-value" id="rocCurrent">&#8377;0</div></div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Charges Tab -->
+<div class="tab-content" id="clientTab_charges" style="display:none">
+<div class="card">
+<h2>Edit Charges</h2>
+<p style="color:var(--text2);font-size:.8rem;margin-bottom:16px">Edit the charges for each trade and click Save to update.</p>
+<div class="actions" style="margin-bottom:16px;margin-top:0">
+<button onclick="saveAllCharges()">Save All Changes</button>
+<span id="chargesSaveStatus" style="color:var(--green);font-size:.8rem;font-weight:600;display:none">Saved!</span>
+</div>
+<div class="table-wrap">
+<table><thead><tr><th>Date</th><th>Symbol</th><th>P&amp;L</th><th>Charges</th><th>Net P&amp;L</th></tr></thead>
+<tbody id="clientChargesBody"></tbody></table>
+</div>
+<div class="stats-row" style="margin-top:16px" id="chargesTotalRow"></div>
+</div>
+</div>
+
+<!-- Trades Tab -->
+<div class="tab-content" id="clientTab_trades" style="display:none">
+<div class="card"><h2>Your Trades</h2>
+<div class="month-filter"><label>Filter:</label>
+<div class="select-wrap"><select id="clientMonthFilter" onchange="renderClientTrades()"><option value="all">All Months</option></select></div>
+<div class="select-wrap"><select id="clientTypeFilter" onchange="renderClientTrades()"><option value="all">All Types</option><option value="swing">Swing</option><option value="mtf">MTF</option><option value="intraday">Intraday</option></select></div>
+</div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Status</th><th>Buy Qty</th><th>Buy Avg</th><th>Sell Qty</th><th>Sell Avg</th><th>P&amp;L</th></tr></thead>
+<tbody id="clientTradesBody"></tbody></table></div>
+</div>
+</div>
+
+<!-- Upload Tab -->
+<div class="tab-content" id="clientTab_upload" style="display:none">
+<div class="card">
 <h2>Upload Tradebook</h2>
 <div class="upload-zone" id="clientDropZone">
 <div class="icon">&#x1F4CA;</div>
@@ -281,21 +402,9 @@ select:focus{border-color:var(--accent)}
 <div class="actions">
 <button onclick="saveClientTrades()">Save Data</button>
 <button onclick="clearClientTrades()" class="danger">Clear All Trades</button>
-<button onclick="resetClientUpload()" class="danger">Reset Upload</button>
+<button onclick="resetClientUpload()" class="secondary">Reset Upload</button>
 </div>
 </div>
-<div class="stats-row" id="clientStats"></div>
-<div class="charts-grid" id="clientChartsSection" style="display:none">
-<div class="card"><h2>Monthly P&amp;L</h2><div class="chart-container"><canvas id="clientMonthlyChart"></canvas></div><div class="chart-legend" id="clientMonthlyLegend"></div></div>
-<div class="card"><h2>Cumulative P&amp;L</h2><div class="chart-container"><canvas id="clientCumulativeChart"></canvas></div><div class="chart-legend" id="clientCumulativeLegend"></div></div>
-</div>
-<div class="card" style="margin-top:20px" id="clientTradesCard"><h2>Your Trades</h2>
-<div class="month-filter"><label>Filter:</label>
-<div class="select-wrap"><select id="clientMonthFilter" onchange="renderClientTrades()"><option value="all">All Months</option></select></div>
-<div class="select-wrap"><select id="clientTypeFilter" onchange="renderClientTrades()"><option value="all">All Types</option><option value="swing">Swing</option><option value="mtf">MTF</option><option value="intraday">Intraday</option></select></div>
-</div>
-<div class="table-wrap"><table><thead><tr><th>Date</th><th>Symbol</th><th>Status</th><th>Buy Qty</th><th>Buy Avg</th><th>Sell Qty</th><th>Sell Avg</th><th>P&amp;L</th></tr></thead>
-<tbody id="clientTradesBody"></tbody></table></div>
 </div>
 </div>
 
@@ -304,8 +413,8 @@ select:focus{border-color:var(--accent)}
 
 <script>
 let token=localStorage.getItem('pnl_token'), currentUser=null;
-let allClients=[], allTrades={}, activeClientId=null, chartMode='combined';
-let clientData=null;
+let allClients=[], allTrades={}, activeClientId=null;
+let clientData=null, clientCapital=0, clientTradeIds=[];
 const CLIENT_COLORS=['#6366f1','#f59e0b','#22c55e','#ef4444','#3b82f6','#ec4899','#14b8a6','#a855f7','#f97316','#06b6d4'];
 const SCREENS=['loadingScreen','loginScreen','registerScreen','pendingScreen','adminView','clientView','setupScreen'];
 
@@ -339,8 +448,8 @@ function normalizeRow(row){const f=keys=>{for(const k of keys)if(row[k]!==undefi
 function processFile(fileData,isExcel){let rows=isExcel?parseXLSX(fileData):parseCSV(fileData);if(isZerodhaTradeBook(rows))return aggregateTradeBook(rows);return rows.map(normalizeRow).filter(t=>t.symbol);}
 
 // ===== CHARTS =====
-function drawBarChart(canvas,months,datasets,legend){const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;const rect=canvas.getBoundingClientRect();canvas.width=rect.width*dpr;canvas.height=280*dpr;ctx.scale(dpr,dpr);const W=rect.width,H=280;ctx.clearRect(0,0,W,H);if(!months.length){ctx.fillStyle='#8888a0';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('No data yet',W/2,H/2);if(legend)legend.innerHTML='';return;}const pad={top:20,right:20,bottom:50,left:70},cW=W-pad.left-pad.right,cH=H-pad.top-pad.bottom;let allV=[];datasets.forEach(ds=>ds.data.forEach(v=>allV.push(v)));let mx=Math.max(...allV,0),mn=Math.min(...allV,0);const rng=mx-mn||1;mx+=rng*.1;mn-=rng*.1;const tr=mx-mn;const yOf=v=>pad.top+cH-((v-mn)/tr)*cH,zY=yOf(0);ctx.strokeStyle='#2a2a3a';ctx.lineWidth=1;ctx.font='11px sans-serif';ctx.fillStyle='#8888a0';ctx.textAlign='right';for(let i=0;i<=5;i++){const v=mn+(tr*i/5),y=yOf(v);ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(W-pad.right,y);ctx.stroke();const l=Math.abs(v)>=100000?(v/100000).toFixed(1)+'L':Math.abs(v)>=1000?(v/1000).toFixed(0)+'K':v.toFixed(0);ctx.fillText(l,pad.left-8,y+4);}ctx.strokeStyle='#555';ctx.beginPath();ctx.moveTo(pad.left,zY);ctx.lineTo(W-pad.right,zY);ctx.stroke();const gW=cW/months.length,bg=Math.max(2,gW*.15),stk=datasets.length>1,bW=stk?gW-bg*2:(gW-bg*2)/datasets.length;datasets.forEach((ds,di)=>{ds.data.forEach((v,mi)=>{const x=pad.left+mi*gW+bg+(stk?0:di*bW),w=stk?gW-bg*2:bW-1,top=v>=0?yOf(v):zY,h=Math.abs(yOf(v)-zY);ctx.fillStyle=ds.color||(v>=0?'#22c55e':'#ef4444');ctx.globalAlpha=stk?.85:1;if(h>0){const r=Math.min(3,h/2);ctx.beginPath();if(v>=0){ctx.moveTo(x,top+h);ctx.lineTo(x,top+r);ctx.quadraticCurveTo(x,top,x+r,top);ctx.lineTo(x+w-r,top);ctx.quadraticCurveTo(x+w,top,x+w,top+r);ctx.lineTo(x+w,top+h)}else{ctx.moveTo(x,top);ctx.lineTo(x,top+h-r);ctx.quadraticCurveTo(x,top+h,x+r,top+h);ctx.lineTo(x+w-r,top+h);ctx.quadraticCurveTo(x+w,top+h,x+w,top+h-r);ctx.lineTo(x+w,top)}ctx.fill();}ctx.globalAlpha=1;});});ctx.fillStyle='#8888a0';ctx.font='10px sans-serif';ctx.textAlign='center';const mn2=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];months.forEach((m,i)=>{const[y,mo]=m.split('-');ctx.save();ctx.translate(pad.left+i*gW+gW/2,H-pad.bottom+16);if(months.length>8)ctx.rotate(-.5);ctx.fillText(mn2[parseInt(mo)-1]+' '+y.slice(2),0,0);ctx.restore();});if(legend){if(datasets.length>1)legend.innerHTML=datasets.map(ds=>'<div class="chart-legend-item"><div class="dot" style="background:'+ds.color+'"></div>'+esc(ds.label)+'</div>').join('');else legend.innerHTML='<div class="chart-legend-item"><div class="dot" style="background:#22c55e"></div>Profit</div><div class="chart-legend-item"><div class="dot" style="background:#ef4444"></div>Loss</div>';}}
-function drawLineChart(canvas,months,datasets,legend){const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;const rect=canvas.getBoundingClientRect();canvas.width=rect.width*dpr;canvas.height=280*dpr;ctx.scale(dpr,dpr);const W=rect.width,H=280;ctx.clearRect(0,0,W,H);if(!months.length){ctx.fillStyle='#8888a0';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('No data yet',W/2,H/2);if(legend)legend.innerHTML='';return;}const pad={top:20,right:20,bottom:50,left:70},cW=W-pad.left-pad.right,cH=H-pad.top-pad.bottom;let allV=[];datasets.forEach(ds=>ds.data.forEach(v=>allV.push(v)));let mx=Math.max(...allV,0),mn=Math.min(...allV,0);const rng=mx-mn||1;mx+=rng*.1;mn-=rng*.1;const tr=mx-mn;const yOf=v=>pad.top+cH-((v-mn)/tr)*cH;ctx.strokeStyle='#2a2a3a';ctx.lineWidth=1;ctx.font='11px sans-serif';ctx.fillStyle='#8888a0';ctx.textAlign='right';for(let i=0;i<=5;i++){const v=mn+(tr*i/5),y=yOf(v);ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(W-pad.right,y);ctx.stroke();const l=Math.abs(v)>=100000?(v/100000).toFixed(1)+'L':Math.abs(v)>=1000?(v/1000).toFixed(0)+'K':v.toFixed(0);ctx.fillText(l,pad.left-8,y+4);}ctx.strokeStyle='#555';ctx.beginPath();ctx.moveTo(pad.left,yOf(0));ctx.lineTo(W-pad.right,yOf(0));ctx.stroke();datasets.forEach(ds=>{ctx.strokeStyle=ds.color;ctx.lineWidth=2.5;ctx.beginPath();ds.data.forEach((v,i)=>{const x=pad.left+(i/(months.length-1||1))*cW;if(i===0)ctx.moveTo(x,yOf(v));else ctx.lineTo(x,yOf(v));});ctx.stroke();ds.data.forEach((v,i)=>{const x=pad.left+(i/(months.length-1||1))*cW;ctx.beginPath();ctx.arc(x,yOf(v),4,0,Math.PI*2);ctx.fillStyle=ds.color;ctx.fill();ctx.strokeStyle='#12121a';ctx.lineWidth=2;ctx.stroke();});});ctx.fillStyle='#8888a0';ctx.font='10px sans-serif';ctx.textAlign='center';const mn2=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];months.forEach((m,i)=>{const[y,mo]=m.split('-');const x=pad.left+(i/(months.length-1||1))*cW;ctx.save();ctx.translate(x,H-pad.bottom+16);if(months.length>8)ctx.rotate(-.5);ctx.fillText(mn2[parseInt(mo)-1]+' '+y.slice(2),0,0);ctx.restore();});if(legend)legend.innerHTML=datasets.map(ds=>'<div class="chart-legend-item"><div class="dot" style="background:'+ds.color+'"></div>'+esc(ds.label)+'</div>').join('');}
+function drawBarChart(canvas,months,datasets,legend){const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;const rect=canvas.getBoundingClientRect();canvas.width=rect.width*dpr;canvas.height=280*dpr;ctx.scale(dpr,dpr);const W=rect.width,H=280;ctx.clearRect(0,0,W,H);if(!months.length){ctx.fillStyle='#8888a0';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('No data yet',W/2,H/2);if(legend)legend.innerHTML='';return;}const pad={top:20,right:20,bottom:50,left:70},cW=W-pad.left-pad.right,cH=H-pad.top-pad.bottom;let allV=[];datasets.forEach(ds=>ds.data.forEach(v=>allV.push(v)));let mx=Math.max(...allV,0),mn=Math.min(...allV,0);const rng=mx-mn||1;mx+=rng*.1;mn-=rng*.1;const tr=mx-mn;const yOf=v=>pad.top+cH-((v-mn)/tr)*cH,zY=yOf(0);ctx.strokeStyle='#2a2a3a';ctx.lineWidth=1;ctx.font='11px sans-serif';ctx.fillStyle='#8888a0';ctx.textAlign='right';for(let i=0;i<=5;i++){const v=mn+(tr*i/5),y=yOf(v);ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(W-pad.right,y);ctx.stroke();const l=Math.abs(v)>=100000?(v/100000).toFixed(1)+'L':Math.abs(v)>=1000?(v/1000).toFixed(0)+'K':v.toFixed(0);ctx.fillText(l,pad.left-8,y+4);}ctx.strokeStyle='#555';ctx.beginPath();ctx.moveTo(pad.left,zY);ctx.lineTo(W-pad.right,zY);ctx.stroke();const gW=cW/months.length,bg=Math.max(2,gW*.15);datasets.forEach((ds,di)=>{ds.data.forEach((v,mi)=>{const x=pad.left+mi*gW+bg,w=gW-bg*2,top=v>=0?yOf(v):zY,h=Math.abs(yOf(v)-zY);ctx.fillStyle=ds.color||(v>=0?'#22c55e':'#ef4444');if(h>0){const r=Math.min(3,h/2);ctx.beginPath();if(v>=0){ctx.moveTo(x,top+h);ctx.lineTo(x,top+r);ctx.quadraticCurveTo(x,top,x+r,top);ctx.lineTo(x+w-r,top);ctx.quadraticCurveTo(x+w,top,x+w,top+r);ctx.lineTo(x+w,top+h)}else{ctx.moveTo(x,top);ctx.lineTo(x,top+h-r);ctx.quadraticCurveTo(x,top+h,x+r,top+h);ctx.lineTo(x+w-r,top+h);ctx.quadraticCurveTo(x+w,top+h,x+w,top+h-r);ctx.lineTo(x+w,top)}ctx.fill();}});});ctx.fillStyle='#8888a0';ctx.font='10px sans-serif';ctx.textAlign='center';const mn2=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];months.forEach((m,i)=>{const[y,mo]=m.split('-');ctx.save();ctx.translate(pad.left+i*gW+gW/2,H-pad.bottom+16);if(months.length>8)ctx.rotate(-.5);ctx.fillText(mn2[parseInt(mo)-1]+' '+y.slice(2),0,0);ctx.restore();});if(legend){if(datasets.length>1)legend.innerHTML=datasets.map(ds=>'<div class="chart-legend-item"><div class="dot" style="background:'+ds.color+'"></div>'+esc(ds.label)+'</div>').join('');else legend.innerHTML='<div class="chart-legend-item"><div class="dot" style="background:#22c55e"></div>Profit</div><div class="chart-legend-item"><div class="dot" style="background:#ef4444"></div>Loss</div>';}}
+function drawDonut(canvas,win,lose){const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;canvas.width=120*dpr;canvas.height=120*dpr;ctx.scale(dpr,dpr);const cx=60,cy=60,r=45,lw=14;ctx.clearRect(0,0,120,120);const total=win+lose||1;const winA=(win/total)*Math.PI*2;ctx.lineWidth=lw;ctx.lineCap='round';if(lose>0){ctx.beginPath();ctx.arc(cx,cy,r,winA-Math.PI/2,Math.PI*2-Math.PI/2);ctx.strokeStyle='#ef4444';ctx.stroke();}if(win>0){ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,winA-Math.PI/2);ctx.strokeStyle='#22c55e';ctx.stroke();}ctx.fillStyle='var(--text)';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const pct=total>0?Math.round((win/total)*100):0;ctx.fillText(pct+'%',cx,cy-6);ctx.font='10px sans-serif';ctx.fillStyle='#8888a0';ctx.fillText('Win Rate',cx,cy+12);}
 
 // ===== AUTH ACTIONS =====
 async function doSetup(){
@@ -402,7 +511,7 @@ async function loadAdminData(){
     allTrades={};
     for(const c of allClients){
       const trades=await api('/api/admin/clients/'+c.id+'/trades');
-      allTrades[c.id]=trades.map(t=>({date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));
+      allTrades[c.id]=trades.map(t=>({id:t.id,date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));
     }
     renderAdmin();
   }catch(e){toast('Failed to load data',true);}
@@ -415,40 +524,163 @@ async function clearTrades(){if(!activeClientId)return;try{await api('/api/admin
 async function approveUser(id){try{await api('/api/admin/approve/'+id,{method:'POST'});toast('User approved!');await loadAdminData();}catch(e){toast(e.message,true);}}
 async function rejectUser(id){try{await api('/api/admin/reject/'+id,{method:'POST'});toast('User rejected');await loadAdminData();}catch(e){toast(e.message,true);}}
 
-async function selectClient(id){activeClientId=id;try{const trades=await api('/api/admin/clients/'+id+'/trades');allTrades[id]=trades.map(t=>({date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));}catch(e){}renderAdmin();}
-function setChartMode(mode,el){chartMode=mode;document.querySelectorAll('.chart-tab').forEach(t=>t.classList.remove('active'));if(el)el.classList.add('active');renderCharts();}
+async function selectClient(id){activeClientId=id;try{const trades=await api('/api/admin/clients/'+id+'/trades');allTrades[id]=trades.map(t=>({id:t.id,date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));}catch(e){}renderAdmin();}
 
 // ===== ADMIN RENDER =====
-function renderAdmin(){renderGlobalStats();renderClientList();renderAdminTrades();renderSummary();renderCharts();}
+function renderAdmin(){renderGlobalStats();renderClientList();renderAdminTrades();renderSummary();}
 function renderPending(pending){const card=document.getElementById('pendingCard');const panel=document.getElementById('pendingPanel');if(!pending.length){card.style.display='none';return;}card.style.display='';document.getElementById('pendingCount').textContent=pending.length;panel.innerHTML=pending.map(p=>'<div class="pending-row"><div class="pinfo"><div class="pname">'+esc(p.name)+'</div><div class="pemail">'+esc(p.email)+'</div><div class="pdate">'+new Date(p.created_at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})+'</div></div><div class="pactions"><button class="approve" onclick="approveUser('+p.id+')">Approve</button><button class="small danger" onclick="rejectUser('+p.id+')">Reject</button></div></div>').join('');}
-function renderGlobalStats(){let pnl=0,ch=0,tr=0;allClients.forEach(c=>{const trades=allTrades[c.id]||[];trades.forEach(t=>{pnl+=(t.netPnl||0);ch+=(t.charges||0);tr++;});});document.getElementById('adminGlobalStats').innerHTML='<div class="stat"><div class="label">Total Clients</div><div class="value">'+allClients.length+'</div></div><div class="stat"><div class="label">Total Trades</div><div class="value">'+tr+'</div></div><div class="stat"><div class="label">Combined Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat"><div class="label">Total Charges</div><div class="value">'+fmt(ch)+'</div></div>';}
+function renderGlobalStats(){let pnl=0,ch=0,tr=0;allClients.forEach(c=>{const trades=allTrades[c.id]||[];trades.forEach(t=>{pnl+=(t.netPnl||0);ch+=(t.charges||0);tr++;});});document.getElementById('adminGlobalStats').innerHTML='<div class="stat glow-blue"><div class="label">Total Clients</div><div class="value">'+allClients.length+'</div></div><div class="stat"><div class="label">Total Trades</div><div class="value">'+tr+'</div></div><div class="stat '+(pnl>=0?'glow-green':'glow-red')+'"><div class="label">Combined Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat glow-orange"><div class="label">Total Charges</div><div class="value">'+fmt(ch)+'</div></div>';}
 function renderClientList(){const list=document.getElementById('adminClientList');if(!allClients.length){list.innerHTML='<div class="empty" style="padding:16px"><p>No clients yet</p></div>';return;}list.innerHTML=allClients.map(c=>{const active=c.id===activeClientId?' active':'';const trades=(allTrades[c.id]||[]).length;const pnl=(allTrades[c.id]||[]).reduce((s,t)=>s+(t.netPnl||0),0);return'<div class="client-item'+active+'" onclick="selectClient('+c.id+')"><div><div class="name">'+esc(c.name)+'</div><div class="count">'+trades+' trades &middot; <span class="'+pnlClass(pnl)+'">'+fmt(pnl)+'</span></div></div><button class="remove" onclick="removeClient('+c.id+',event)" title="Remove">&times;</button></div>';}).join('');}
-function renderAdminTrades(){const uploadCard=document.getElementById('adminUploadCard');const tradesCard=document.getElementById('adminTradesCard');const noClient=document.getElementById('adminNoClient');const statsEl=document.getElementById('adminClientStats');if(!activeClientId){uploadCard.style.display='none';tradesCard.style.display='none';statsEl.innerHTML='';noClient.style.display='';return;}const client=allClients.find(c=>c.id===activeClientId);if(!client){noClient.style.display='';return;}noClient.style.display='none';uploadCard.style.display='';document.getElementById('adminUploadTitle').textContent='Upload \u2014 '+client.name;let trades=allTrades[activeClientId]||[];const mf=document.getElementById('adminMonthFilter').value;const tf=document.getElementById('adminTypeFilter').value;if(mf!=='all')trades=trades.filter(t=>t.month===mf);if(tf!=='all')trades=trades.filter(t=>t.type===tf);const win=trades.filter(t=>(t.netPnl||0)>0);const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0),ch=trades.reduce((s,t)=>s+(t.charges||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';statsEl.innerHTML='<div class="stat"><div class="label">Trades</div><div class="value">'+trades.length+'</div></div><div class="stat"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div><div class="stat"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';updateMonthFilter('adminMonthFilter');if(trades.length){tradesCard.style.display='';document.getElementById('adminTradesBody').innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');}else{tradesCard.style.display='none';}}
+function renderAdminTrades(){const uploadCard=document.getElementById('adminUploadCard');const tradesCard=document.getElementById('adminTradesCard');const noClient=document.getElementById('adminNoClient');const statsEl=document.getElementById('adminClientStats');const chartCard=document.getElementById('adminClientChartCard');if(!activeClientId){uploadCard.style.display='none';tradesCard.style.display='none';chartCard.style.display='none';statsEl.innerHTML='';noClient.style.display='';return;}const client=allClients.find(c=>c.id===activeClientId);if(!client){noClient.style.display='';return;}noClient.style.display='none';uploadCard.style.display='';document.getElementById('adminUploadTitle').textContent='Upload \u2014 '+client.name;let trades=allTrades[activeClientId]||[];const mf=document.getElementById('adminMonthFilter').value;const tf=document.getElementById('adminTypeFilter').value;if(mf!=='all')trades=trades.filter(t=>t.month===mf);if(tf!=='all')trades=trades.filter(t=>t.type===tf);const win=trades.filter(t=>(t.netPnl||0)>0);const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0),ch=trades.reduce((s,t)=>s+(t.charges||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';statsEl.innerHTML='<div class="stat"><div class="label">Trades</div><div class="value">'+trades.length+'</div></div><div class="stat glow-blue"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div><div class="stat '+(pnl>=0?'glow-green':'glow-red')+'"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat glow-orange"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';updateMonthFilter('adminMonthFilter');if(trades.length){tradesCard.style.display='';document.getElementById('adminTradesBody').innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');renderAdminClientChart(allTrades[activeClientId]||[],client.name);chartCard.style.display='';}else{tradesCard.style.display='none';chartCard.style.display='none';}}
+function renderAdminClientChart(trades,name){const byMonth={};trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]=0;byMonth[m]+=(t.netPnl||0);});const months=Object.keys(byMonth).sort();document.getElementById('adminClientChartTitle').textContent='Monthly P&L \u2014 '+name;drawBarChart(document.getElementById('adminClientChart'),months,[{label:name,data:months.map(m=>byMonth[m]||0)}],document.getElementById('adminClientChartLegend'));}
 function renderSummary(){const tbody=document.getElementById('adminSummaryBody');if(!allClients.length){tbody.innerHTML='<tr><td colspan="6" class="empty">No clients yet</td></tr>';return;}let gP=0,gT=0,gW=0,gL=0;tbody.innerHTML=allClients.map(c=>{const trades=allTrades[c.id]||[];const win=trades.filter(t=>(t.netPnl||0)>0),lose=trades.filter(t=>(t.netPnl||0)<0);const net=trades.reduce((s,t)=>s+(t.netPnl||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';gP+=net;gT+=trades.length;gW+=win.length;gL+=lose.length;return'<tr><td><strong>'+esc(c.name)+'</strong></td><td>'+trades.length+'</td><td class="profit-text">'+win.length+'</td><td class="loss-text">'+lose.length+'</td><td>'+wr+'%</td><td class="'+pnlClass(net)+'"><strong>'+fmt(net)+'</strong></td></tr>';}).join('');const gWR=gT?((gW/gT)*100).toFixed(1):'0';tbody.innerHTML+='<tr style="background:var(--surface2);font-weight:700"><td>TOTAL</td><td>'+gT+'</td><td class="profit-text">'+gW+'</td><td class="loss-text">'+gL+'</td><td>'+gWR+'%</td><td class="'+pnlClass(gP)+'">'+fmt(gP)+'</td></tr>';}
-function renderCharts(){const byMonth={},byClientMonth={};allClients.forEach(c=>{(allTrades[c.id]||[]).forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]=0;byMonth[m]+=(t.netPnl||0);if(!byClientMonth[c.name])byClientMonth[c.name]={};if(!byClientMonth[c.name][m])byClientMonth[c.name][m]=0;byClientMonth[c.name][m]+=(t.netPnl||0);});});const months=Object.keys(byMonth).sort();const section=document.getElementById('adminChartsSection');section.style.display=months.length?'':'none';if(!months.length)return;const clientNames=Object.keys(byClientMonth);if(chartMode==='combined'){drawBarChart(document.getElementById('adminMonthlyChart'),months,[{label:'Net P&L',data:months.map(m=>byMonth[m]||0)}],document.getElementById('adminMonthlyLegend'));}else{drawBarChart(document.getElementById('adminMonthlyChart'),months,clientNames.map((n,i)=>({label:n,data:months.map(m=>(byClientMonth[n]&&byClientMonth[n][m])||0),color:CLIENT_COLORS[i%CLIENT_COLORS.length]})),document.getElementById('adminMonthlyLegend'));}if(clientNames.length<=1){let r=0;drawLineChart(document.getElementById('adminCumulativeChart'),months,[{label:'Cumulative',data:months.map(m=>{r+=(byMonth[m]||0);return r;}),color:'#6366f1'}],document.getElementById('adminCumulativeLegend'));}else{drawLineChart(document.getElementById('adminCumulativeChart'),months,clientNames.map((n,i)=>{let r=0;return{label:n,data:months.map(m=>{r+=((byClientMonth[n]&&byClientMonth[n][m])||0);return r;}),color:CLIENT_COLORS[i%CLIENT_COLORS.length]};}),document.getElementById('adminCumulativeLegend'));}}
-function updateMonthFilter(selectId){const sel=document.getElementById(selectId);if(!sel)return;const months=new Set();Object.values(allTrades).forEach(trades=>(trades||[]).forEach(t=>{if(t.month&&t.month!=='Unknown')months.add(t.month);}));const sorted=Array.from(months).sort().reverse();const cur=sel.value;sel.innerHTML='<option value="all">All Months</option>'+sorted.map(m=>'<option value="'+m+'">'+formatMonth(m)+'</option>').join('');if(sorted.includes(cur))sel.value=cur;}
+function updateMonthFilter(selectId){const sel=document.getElementById(selectId);if(!sel)return;const months=new Set();const src=selectId==='clientMonthFilter'?(clientData||[]):Object.values(allTrades).flat();src.forEach(t=>{if(t.month&&t.month!=='Unknown')months.add(t.month);});const sorted=Array.from(months).sort().reverse();const cur=sel.value;sel.innerHTML='<option value="all">All Months</option>'+sorted.map(m=>'<option value="'+m+'">'+formatMonth(m)+'</option>').join('');if(sorted.includes(cur))sel.value=cur;}
 
 // ===== CLIENT VIEW =====
+let clientPendingTrades=[];
+function switchClientTab(tab){document.querySelectorAll('#clientTabs .view-tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('#clientView .tab-content').forEach(t=>t.style.display='none');document.getElementById('clientTab_'+tab).style.display='';const tabs=document.querySelectorAll('#clientTabs .view-tab');['dashboard','capital','charges','trades','upload'].forEach((t,i)=>{if(t===tab)tabs[i].classList.add('active');});if(tab==='dashboard')renderClientDashboard();if(tab==='capital')renderROC();if(tab==='charges')renderChargesTab();if(tab==='trades')renderClientTrades();}
+
 async function initClient(){
   showScreen('clientView');
   document.getElementById('clientUserName').textContent=currentUser.name;
   document.getElementById('clientUserEmail').textContent=currentUser.email;
   document.getElementById('clientGreeting').textContent='Welcome, '+currentUser.name;
   setupClientUpload();
-  try{const r=await api('/api/client/data');clientData=r.trades.map(t=>({date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));renderClientDashboard();}
-  catch(e){document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Upload your tradebook file above.</div></div>';}
+  try{
+    const r=await api('/api/client/data');
+    clientCapital=r.client.capital||0;
+    clientData=r.trades.map(t=>({id:t.id,date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));
+    document.getElementById('clientCapitalInput').value=clientCapital||'';
+    renderClientDashboard();
+  }catch(e){
+    clientData=[];
+    document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Go to Upload tab to add your tradebook.</div></div>';
+  }
 }
-let clientPendingTrades=[];
+
 function setupClientUpload(){const dz=document.getElementById('clientDropZone');const fi=document.getElementById('clientFileInput');dz.onclick=()=>fi.click();fi.onchange=e=>handleClientUpload(e.target.files);dz.ondragover=e=>{e.preventDefault();dz.classList.add('dragover');};dz.ondragleave=()=>dz.classList.remove('dragover');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('dragover');handleClientUpload(e.dataTransfer.files);};}
 function handleClientUpload(files){Array.from(files).forEach(file=>{const isExcel=/\.xlsx?$/i.test(file.name);const reader=new FileReader();reader.onload=e=>{const trades=processFile(e.target.result,isExcel);clientPendingTrades=[...clientPendingTrades,...trades];if(!clientData)clientData=[];clientData=[...clientData,...trades];toast(trades.length+' trades loaded from '+file.name);renderClientDashboard();};if(isExcel)reader.readAsArrayBuffer(file);else reader.readAsText(file);});}
-async function saveClientTrades(){if(!clientPendingTrades.length){toast('No new trades to save',true);return;}try{await api('/api/client/trades',{method:'POST',body:JSON.stringify({trades:clientPendingTrades})});toast('Data saved!');clientPendingTrades=[];const r=await api('/api/client/data');clientData=r.trades.map(t=>({date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));renderClientDashboard();}catch(e){toast(e.message,true);}}
+async function saveClientTrades(){if(!clientPendingTrades.length){toast('No new trades to save',true);return;}try{await api('/api/client/trades',{method:'POST',body:JSON.stringify({trades:clientPendingTrades})});toast('Data saved!');clientPendingTrades=[];const r=await api('/api/client/data');clientData=r.trades.map(t=>({id:t.id,date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));renderClientDashboard();}catch(e){toast(e.message,true);}}
 async function clearClientTrades(){if(!confirm('Are you sure? This will delete ALL your saved trades permanently.'))return;try{await api('/api/client/trades',{method:'DELETE'});clientData=[];clientPendingTrades=[];toast('All trades cleared');renderClientDashboard();}catch(e){toast(e.message,true);}}
-function resetClientUpload(){clientPendingTrades=[];toast('Upload reset — unsaved trades removed');initClient();}
-function renderClientDashboard(){if(!clientData)return;const trades=clientData;const win=trades.filter(t=>(t.netPnl||0)>0);const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);const ch=trades.reduce((s,t)=>s+(t.charges||0),0);const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Total Trades</div><div class="value">'+trades.length+'</div></div><div class="stat"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div><div class="stat"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div><div class="stat"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';renderClientTrades();renderClientCharts();}
-function renderClientTrades(){if(!clientData)return;let trades=clientData;const mf=document.getElementById('clientMonthFilter').value;const tf=document.getElementById('clientTypeFilter').value;if(mf!=='all')trades=trades.filter(t=>t.month===mf);if(tf!=='all')trades=trades.filter(t=>t.type===tf);const tbody=document.getElementById('clientTradesBody');if(trades.length){tbody.innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');}else{tbody.innerHTML='<tr><td colspan="8" class="empty">No trades</td></tr>';}}
-function renderClientCharts(){if(!clientData)return;const byMonth={};clientData.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]=0;byMonth[m]+=(t.netPnl||0);});const months=Object.keys(byMonth).sort();const section=document.getElementById('clientChartsSection');section.style.display=months.length?'':'none';if(!months.length)return;drawBarChart(document.getElementById('clientMonthlyChart'),months,[{label:'Net P&L',data:months.map(m=>byMonth[m]||0)}],document.getElementById('clientMonthlyLegend'));let r=0;drawLineChart(document.getElementById('clientCumulativeChart'),months,[{label:'Cumulative',data:months.map(m=>{r+=(byMonth[m]||0);return r;}),color:'#6366f1'}],document.getElementById('clientCumulativeLegend'));}
+function resetClientUpload(){clientPendingTrades=[];toast('Upload reset');initClient();}
 
-window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(currentUser?.role==='admin')renderCharts();else renderClientCharts();},150);});
+async function saveClientCapital(){
+  const val=parseFloat(document.getElementById('clientCapitalInput').value)||0;
+  try{await api('/api/client/capital',{method:'PUT',body:JSON.stringify({capital:val})});clientCapital=val;toast('Capital saved!');renderROC();}
+  catch(e){toast(e.message,true);}
+}
+
+// ===== CLIENT RENDER =====
+function renderClientDashboard(){
+  if(!clientData||!clientData.length){document.getElementById('clientStats').innerHTML='<div class="stat"><div class="label">Status</div><div class="value" style="font-size:1rem;color:var(--text2)">No trades yet. Go to Upload tab.</div></div>';document.getElementById('clientHoldings').innerHTML='<div class="empty"><p>No open holdings</p></div>';return;}
+  const trades=clientData;
+  const win=trades.filter(t=>(t.netPnl||0)>0),lose=trades.filter(t=>(t.netPnl||0)<0);
+  const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);
+  const ch=trades.reduce((s,t)=>s+(t.charges||0),0);
+  const invested=trades.reduce((s,t)=>s+(t.buyQty*t.buyAvg||0),0);
+  const wr=trades.length?((win.length/trades.length)*100).toFixed(1):'0';
+  document.getElementById('clientStats').innerHTML=
+    '<div class="stat glow-blue"><div class="label">Total Trades</div><div class="value">'+trades.length+'</div></div>'+
+    '<div class="stat '+(parseFloat(wr)>=50?'glow-green':'glow-red')+'"><div class="label">Win Rate</div><div class="value">'+wr+'%</div></div>'+
+    '<div class="stat '+(pnl>=0?'glow-green':'glow-red')+'"><div class="label">Net P&L</div><div class="value '+pnlStatClass(pnl)+'">'+fmt(pnl)+'</div></div>'+
+    '<div class="stat glow-orange"><div class="label">Charges</div><div class="value">'+fmt(ch)+'</div></div>';
+  drawDonut(document.getElementById('clientDonut'),win.length,lose.length);
+  document.getElementById('clientDonutStats').innerHTML=
+    '<div class="donut-stat"><div class="dot" style="background:#22c55e"></div><strong>'+win.length+'</strong> Winning</div>'+
+    '<div class="donut-stat"><div class="dot" style="background:#ef4444"></div><strong>'+lose.length+'</strong> Losing</div>'+
+    '<div class="donut-stat"><div class="dot" style="background:#6366f1"></div>Avg Win: <strong>'+fmt(win.length?win.reduce((s,t)=>s+t.netPnl,0)/win.length:0)+'</strong></div>'+
+    '<div class="donut-stat"><div class="dot" style="background:#f59e0b"></div>Avg Loss: <strong>'+fmt(lose.length?lose.reduce((s,t)=>s+t.netPnl,0)/lose.length:0)+'</strong></div>';
+  renderClientMonthlyChart();
+  renderHoldings();
+}
+
+function renderClientMonthlyChart(){
+  if(!clientData)return;
+  const byMonth={};clientData.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]=0;byMonth[m]+=(t.netPnl||0);});
+  const months=Object.keys(byMonth).sort();
+  drawBarChart(document.getElementById('clientMonthlyChart'),months,[{label:'Net P&L',data:months.map(m=>byMonth[m]||0)}],document.getElementById('clientMonthlyLegend'));
+}
+
+function renderHoldings(){
+  const open=(clientData||[]).filter(t=>t.status==='open');
+  const el=document.getElementById('clientHoldings');
+  if(!open.length){el.innerHTML='<div class="empty" style="padding:16px"><p>No open holdings</p></div>';return;}
+  el.innerHTML=open.map(t=>{
+    const val=t.buyQty*t.buyAvg;
+    return'<div class="holding-row"><div><div class="h-sym">'+esc(t.symbol)+'</div><div class="h-qty">'+t.buyQty+' qty @ '+fmt(t.buyAvg)+'</div></div><div class="h-val '+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</div></div>';
+  }).join('');
+}
+
+function renderROC(){
+  const trades=clientData||[];
+  const pnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);
+  const invested=trades.reduce((s,t)=>s+(t.buyQty*t.buyAvg||0),0);
+  const capital=clientCapital||0;
+  const roc=capital>0?(pnl/capital)*100:0;
+  const pctClamped=Math.min(Math.max(roc,-100),100);
+  const circumference=2*Math.PI*85;
+  const arcLen=(Math.abs(pctClamped)/100)*circumference;
+  const arc=document.getElementById('rocArc');
+  arc.style.stroke=roc>=0?'var(--green)':'var(--red)';
+  arc.setAttribute('stroke-dasharray',arcLen+' '+circumference);
+  const pctEl=document.getElementById('rocPct');
+  pctEl.textContent=(roc>=0?'+':'')+roc.toFixed(2)+'%';
+  pctEl.style.color=roc>=0?'var(--green)':'var(--red)';
+  document.getElementById('rocCapital').textContent=fmt(capital);
+  document.getElementById('rocPnl').innerHTML='<span class="'+pnlClass(pnl)+'">'+fmt(pnl)+'</span>';
+  document.getElementById('rocInvested').textContent=fmt(invested);
+  document.getElementById('rocCurrent').textContent=fmt(invested+pnl);
+}
+
+function renderChargesTab(){
+  const trades=clientData||[];
+  const tbody=document.getElementById('clientChargesBody');
+  if(!trades.length){tbody.innerHTML='<tr><td colspan="5" class="empty">No trades</td></tr>';return;}
+  tbody.innerHTML=trades.map((t,i)=>{
+    const tid=t.id||'';
+    return'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+'</td><td class="'+pnlClass(t.pnl)+'">'+fmt(t.pnl)+'</td>'+
+    '<td><input class="charges-input" type="number" step="0.01" value="'+(t.charges||0).toFixed(2)+'" data-idx="'+i+'" data-id="'+tid+'"></td>'+
+    '<td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>';
+  }).join('');
+  const totalCh=trades.reduce((s,t)=>s+(t.charges||0),0);
+  const totalPnl=trades.reduce((s,t)=>s+(t.netPnl||0),0);
+  document.getElementById('chargesTotalRow').innerHTML=
+    '<div class="stat glow-orange"><div class="label">Total Charges</div><div class="value">'+fmt(totalCh)+'</div></div>'+
+    '<div class="stat '+(totalPnl>=0?'glow-green':'glow-red')+'"><div class="label">Net After Charges</div><div class="value '+pnlStatClass(totalPnl)+'">'+fmt(totalPnl)+'</div></div>';
+}
+
+async function saveAllCharges(){
+  const inputs=document.querySelectorAll('.charges-input');
+  let updated=0;
+  for(const inp of inputs){
+    const idx=parseInt(inp.dataset.idx);
+    const id=inp.dataset.id;
+    const newCh=parseFloat(inp.value)||0;
+    const t=clientData[idx];
+    if(!t||t.charges===newCh)continue;
+    t.charges=newCh;
+    t.netPnl=t.pnl-newCh;
+    if(id){try{await api('/api/client/trades/'+id,{method:'PATCH',body:JSON.stringify({charges:newCh})});updated++;}catch(e){}}
+  }
+  toast(updated?updated+' charges updated':'No changes');
+  const st=document.getElementById('chargesSaveStatus');st.style.display='inline';setTimeout(()=>st.style.display='none',2000);
+  renderChargesTab();
+  renderClientDashboard();
+}
+
+function renderClientTrades(){
+  if(!clientData)return;let trades=clientData;
+  const mf=document.getElementById('clientMonthFilter').value;
+  const tf=document.getElementById('clientTypeFilter').value;
+  if(mf!=='all')trades=trades.filter(t=>t.month===mf);
+  if(tf!=='all')trades=trades.filter(t=>t.type===tf);
+  updateMonthFilter('clientMonthFilter');
+  const tbody=document.getElementById('clientTradesBody');
+  if(trades.length){tbody.innerHTML=trades.slice(0,200).map(t=>'<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>').join('');}
+  else{tbody.innerHTML='<tr><td colspan="8" class="empty">No trades</td></tr>';}
+}
+
+window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(()=>{if(currentUser?.role==='admin'&&activeClientId)renderAdminTrades();else if(currentUser?.role==='client')renderClientDashboard();},150);});
 init();
 </script>
 </body>
