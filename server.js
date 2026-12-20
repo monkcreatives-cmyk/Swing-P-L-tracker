@@ -219,6 +219,14 @@ app.post('/api/client/trades', auth, (req, res) => {
   res.json({ message: trades.length + ' trades added' });
 });
 
+app.delete('/api/client/trades', auth, (req, res) => {
+  if (req.user.role !== 'client') return res.status(403).json({ error: 'Client only' });
+  const client = db.prepare('SELECT * FROM clients WHERE user_id = ?').get(req.user.id);
+  if (!client) return res.status(404).json({ error: 'No client profile found' });
+  db.prepare('DELETE FROM trades WHERE client_id = ?').run(client.id);
+  res.json({ message: 'All trades cleared' });
+});
+
 // ===== ADMIN SUMMARY =====
 app.get('/api/admin/summary', auth, adminOnly, (req, res) => {
   const summary = db.prepare(`
