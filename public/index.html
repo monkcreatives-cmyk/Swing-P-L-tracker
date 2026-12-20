@@ -201,6 +201,45 @@ th.sortable:hover{color:var(--accent2)}
 .cal-week-cell .cw-value{font-size:.9rem;font-weight:800}
 .cal-week-cell .cw-days{font-size:.55rem;color:var(--text2);margin-top:1px}
 @media(max-width:768px){.cal-grid{grid-template-columns:repeat(7,1fr)}.cal-week-cell,.cal-head:last-child{display:none}}
+/* Sparkline */
+.sparkline-wrap{position:relative;height:60px;margin-top:8px}
+.sparkline-wrap canvas{width:100%;height:60px;display:block}
+/* Best/Worst trade */
+.bw-row{display:flex;gap:12px;margin-top:16px}
+.bw-card{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden}
+.bw-card .bw-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:4px;font-weight:700}
+.bw-card .bw-sym{font-size:.9rem;font-weight:700;margin-bottom:2px}
+.bw-card .bw-val{font-size:1.1rem;font-weight:800}
+@media(max-width:600px){.bw-row{flex-direction:column}}
+/* Streak */
+.streak-row{display:flex;gap:12px;margin-top:12px}
+.streak-card{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+.streak-card .sk-val{font-size:1.6rem;font-weight:800}
+.streak-card .sk-label{font-size:.65rem;text-transform:uppercase;color:var(--text2);letter-spacing:.08em;margin-top:2px}
+/* Top days */
+.top-days{display:flex;gap:16px;margin-top:16px}
+.top-days-col{flex:1}
+.top-days-col h3{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:8px;font-weight:700}
+.td-row{display:flex;justify-content:space-between;padding:6px 10px;background:var(--surface2);border-radius:6px;margin-bottom:4px;font-size:.8rem}
+@media(max-width:600px){.top-days{flex-direction:column}}
+/* MoM compare */
+.mom-wrap{margin-top:16px}
+.mom-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.mom-label{font-size:.8rem;font-weight:600;min-width:90px}
+.mom-bar-track{flex:1;height:20px;background:var(--surface);border-radius:6px;overflow:hidden;position:relative}
+.mom-bar{height:100%;border-radius:6px;transition:width .3s}
+.mom-val{font-size:.85rem;font-weight:700;min-width:90px;text-align:right}
+/* Charges visual bar */
+.charges-bar-wrap{margin-top:20px;padding:16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px}
+.charges-bar-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);margin-bottom:8px;font-weight:700}
+.charges-bar-track{height:28px;background:var(--surface);border-radius:8px;overflow:hidden;display:flex;position:relative}
+.charges-bar-seg{height:100%;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;transition:width .3s}
+.charges-bar-legend{display:flex;gap:16px;margin-top:8px}
+.charges-bar-legend .cbl-item{display:flex;align-items:center;gap:6px;font-size:.75rem;color:var(--text2)}
+.charges-bar-legend .cbl-dot{width:10px;height:10px;border-radius:3px}
+/* Monthly charges */
+.monthly-charges-table{margin-top:16px}
+.monthly-charges-table table{font-size:.82rem}
 </style>
 </head>
 <body>
@@ -411,11 +450,42 @@ th.sortable:hover{color:var(--accent2)}
 <div class="chart-legend" id="clientMonthlyLegend"></div>
 </div>
 </div>
+
+<!-- Best/Worst Trade -->
+<div class="bw-row" id="clientBWRow"></div>
+
+<!-- Streak + Avg Holding + Sparkline -->
+<div class="two-col" style="margin-top:20px">
+<div class="card">
+<h2>Trading Streaks</h2>
+<div class="streak-row" id="clientStreaks"></div>
+<div style="margin-top:16px">
+<div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text2);font-weight:700;margin-bottom:4px">Avg Holding Period</div>
+<div id="clientAvgHold" style="font-size:1.3rem;font-weight:800;color:var(--accent2)">-</div>
+</div>
+</div>
+<div class="card">
+<h2>Cumulative P&amp;L Trend</h2>
+<div class="sparkline-wrap"><canvas id="clientSparkline"></canvas></div>
+</div>
+</div>
 </div>
 
 <!-- P&L Tab -->
 <div class="tab-content" id="clientTab_capital" style="display:none">
 <div class="card"><h2>Calendar P&amp;L</h2><div id="clientCalendar"></div></div>
+
+<!-- Top/Worst Days -->
+<div class="card" style="margin-top:20px">
+<h2>Top Performing Days</h2>
+<div class="top-days" id="clientTopDays"></div>
+</div>
+
+<!-- Month-over-Month Comparison -->
+<div class="card" style="margin-top:20px">
+<h2>Month-over-Month Comparison</h2>
+<div id="clientMoM"></div>
+</div>
 </div>
 
 <!-- Charges Tab -->
@@ -430,6 +500,18 @@ th.sortable:hover{color:var(--accent2)}
 <span id="chargesSaveStatus" style="color:var(--green);font-size:.85rem;font-weight:600;display:none">Saved!</span>
 </div>
 <div class="stats-row" style="margin-top:28px" id="chargesTotalRow"></div>
+
+<!-- Charges as % of P&L -->
+<div class="stats-row" style="margin-top:16px" id="chargesPctRow"></div>
+
+<!-- Net vs Gross Visual Bar -->
+<div class="charges-bar-wrap" id="chargesBarWrap"></div>
+</div>
+
+<!-- Monthly Charges Tracker -->
+<div class="card" style="margin-top:20px">
+<h2>Monthly Charges Tracker</h2>
+<div class="monthly-charges-table" id="monthlyChargesTable"></div>
 </div>
 </div>
 
@@ -689,11 +771,117 @@ function renderClientDashboard(){
   trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;byMonth[m]=(byMonth[m]||0)+(t.netPnl||0);});
   const months=Object.keys(byMonth).sort();
   drawBarChart(document.getElementById('clientMonthlyChart'),months,[{label:'P&L',data:months.map(m=>byMonth[m]||0)}],document.getElementById('clientMonthlyLegend'));
+
+  // Best/Worst trade
+  const bwEl=document.getElementById('clientBWRow');
+  if(trades.length){
+    const sorted=[...trades].sort((a,b)=>(b.netPnl||0)-(a.netPnl||0));
+    const best=sorted[0],worst=sorted[sorted.length-1];
+    bwEl.innerHTML=
+      '<div class="bw-card" style="border-color:rgba(34,197,94,.3)"><div class="bw-label">Best Trade</div><div class="bw-sym">'+esc(best.symbol)+'</div><div class="bw-val profit-text">'+fmt(best.netPnl)+'</div></div>'+
+      '<div class="bw-card" style="border-color:rgba(239,68,68,.3)"><div class="bw-label">Worst Trade</div><div class="bw-sym">'+esc(worst.symbol)+'</div><div class="bw-val loss-text">'+fmt(worst.netPnl)+'</div></div>';
+  } else { bwEl.innerHTML=''; }
+
+  // Streaks
+  const skEl=document.getElementById('clientStreaks');
+  let curStreak=0,curType='',maxWin=0,maxLose=0,sw=0,sl=0;
+  const sortedByDate=[...trades].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  sortedByDate.forEach(t=>{
+    if((t.netPnl||0)>0){sw++;sl=0;if(sw>maxWin)maxWin=sw;}
+    else if((t.netPnl||0)<0){sl++;sw=0;if(sl>maxLose)maxLose=sl;}
+    else{sw=0;sl=0;}
+  });
+  if(sw>0){curStreak=sw;curType='win';}else if(sl>0){curStreak=sl;curType='lose';}
+  skEl.innerHTML=
+    '<div class="streak-card"><div class="sk-val" style="color:var(--green)">'+maxWin+'</div><div class="sk-label">Max Win Streak</div></div>'+
+    '<div class="streak-card"><div class="sk-val" style="color:var(--red)">'+maxLose+'</div><div class="sk-label">Max Lose Streak</div></div>'+
+    '<div class="streak-card"><div class="sk-val" style="color:'+(curType==='win'?'var(--green)':'var(--red)')+'">'+curStreak+'</div><div class="sk-label">Current '+(curType==='win'?'Win':'Lose')+' Streak</div></div>';
+
+  // Avg holding period
+  const holdEl=document.getElementById('clientAvgHold');
+  const closedWithDates=closedTrades.filter(t=>t.date);
+  if(closedWithDates.length>1){
+    const dates=closedWithDates.map(t=>parseDateStr(t.date)).filter(Boolean).sort((a,b)=>a-b);
+    if(dates.length>1){
+      const totalDays=(dates[dates.length-1]-dates[0])/(1000*60*60*24);
+      const avg=Math.round(totalDays/dates.length);
+      holdEl.textContent=avg+' days';
+    } else holdEl.textContent='-';
+  } else holdEl.textContent='-';
+
+  // Sparkline
+  drawSparkline(document.getElementById('clientSparkline'),trades);
+}
+
+function drawSparkline(canvas,trades){
+  const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;
+  const rect=canvas.getBoundingClientRect();canvas.width=rect.width*dpr;canvas.height=60*dpr;ctx.scale(dpr,dpr);
+  const W=rect.width,H=60;ctx.clearRect(0,0,W,H);
+  const sorted=[...trades].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  if(sorted.length<2){ctx.fillStyle='#8888a0';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('Not enough data',W/2,H/2);return;}
+  let cum=0;const pts=sorted.map(t=>{cum+=(t.netPnl||0);return cum;});
+  const mn=Math.min(...pts),mx=Math.max(...pts),rng=mx-mn||1;
+  const pad=4;
+  ctx.beginPath();
+  pts.forEach((v,i)=>{
+    const x=pad+((W-pad*2)/(pts.length-1))*i;
+    const y=pad+(H-pad*2)-(((v-mn)/rng)*(H-pad*2));
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle=cum>=0?'#22c55e':'#ef4444';ctx.lineWidth=2;ctx.stroke();
+  const lastX=W-pad,lastY=pad+(H-pad*2)-(((pts[pts.length-1]-mn)/rng)*(H-pad*2));
+  ctx.beginPath();ctx.arc(lastX,lastY,3,0,Math.PI*2);ctx.fillStyle=cum>=0?'#22c55e':'#ef4444';ctx.fill();
+  ctx.font='bold 11px sans-serif';ctx.textAlign='right';ctx.fillStyle=cum>=0?'#22c55e':'#ef4444';
+  ctx.fillText(fmt(cum),lastX-8,lastY-6);
 }
 
 let clientCalYear=new Date().getFullYear(),clientCalMonth=new Date().getMonth();
 function renderPnlTab(){
   renderCalendar('clientCalendar',clientData||[],'client');
+  renderTopDays();
+  renderMoM();
+}
+
+function renderTopDays(){
+  const trades=clientData||[];
+  const dailyPnl={};
+  trades.forEach(t=>{const d=t.date;if(!d)return;dailyPnl[d]=(dailyPnl[d]||0)+(t.netPnl||0);});
+  const days=Object.entries(dailyPnl).map(([d,v])=>({date:d,pnl:v}));
+  const best=[...days].sort((a,b)=>b.pnl-a.pnl).slice(0,5);
+  const worst=[...days].sort((a,b)=>a.pnl-b.pnl).slice(0,5);
+  const el=document.getElementById('clientTopDays');
+  if(!days.length){el.innerHTML='<div class="empty" style="padding:16px">No trading data</div>';return;}
+  el.innerHTML=
+    '<div class="top-days-col"><h3 style="color:var(--green)">Best 5 Days</h3>'+best.map(d=>'<div class="td-row"><span>'+esc(d.date)+'</span><span class="profit-text">'+fmt(d.pnl)+'</span></div>').join('')+'</div>'+
+    '<div class="top-days-col"><h3 style="color:var(--red)">Worst 5 Days</h3>'+worst.map(d=>'<div class="td-row"><span>'+esc(d.date)+'</span><span class="loss-text">'+fmt(d.pnl)+'</span></div>').join('')+'</div>';
+}
+
+function renderMoM(){
+  const trades=clientData||[];
+  const byMonth={};
+  trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;byMonth[m]=(byMonth[m]||0)+(t.netPnl||0);});
+  const months=Object.keys(byMonth).sort();
+  const el=document.getElementById('clientMoM');
+  if(months.length<1){el.innerHTML='<div class="empty" style="padding:16px">No monthly data</div>';return;}
+  const vals=months.map(m=>byMonth[m]);
+  const maxAbs=Math.max(...vals.map(Math.abs),1);
+  let html='';
+  months.forEach((m,i)=>{
+    const v=byMonth[m];
+    const prev=i>0?byMonth[months[i-1]]:0;
+    const change=prev!==0?((v-prev)/Math.abs(prev)*100).toFixed(1):'-';
+    const pct=Math.abs(v)/maxAbs*100;
+    const color=v>=0?'var(--green)':'var(--red)';
+    const changeColor=change==='-'?'var(--text2)':(parseFloat(change)>=0?'var(--green)':'var(--red)');
+    const changeArrow=change==='-'?'':(parseFloat(change)>=0?'&#9650; ':'&#9660; ');
+    html+='<div class="mom-row">'+
+      '<div class="mom-label">'+formatMonth(m)+'</div>'+
+      '<div class="mom-bar-track"><div class="mom-bar" style="width:'+pct+'%;background:'+color+'"></div></div>'+
+      '<div class="mom-val"><span class="'+pnlClass(v)+'">'+fmt(v)+'</span></div>'+
+      '<div style="min-width:70px;text-align:right;font-size:.75rem;color:'+changeColor+'">'+changeArrow+change+(change!=='-'?'%':'')+'</div>'+
+      '</div>';
+  });
+  el.innerHTML=html;
 }
 
 let overallChargesValue=0;
@@ -707,6 +895,57 @@ function renderChargesTab(){
     '<div class="stat"><div class="label">Gross P&amp;L</div><div class="value '+pnlStatClass(totalPnl)+'">'+fmt(totalPnl)+'</div></div>'+
     '<div class="stat glow-orange"><div class="label">Total Charges</div><div class="value">'+fmt(ch)+'</div></div>'+
     '<div class="stat '+(netAfter>=0?'glow-green':'glow-red')+'"><div class="label">Net After Charges</div><div class="value '+pnlStatClass(netAfter)+'">'+fmt(netAfter)+'</div></div>';
+
+  // Charges as % of P&L
+  const pctOfPnl=totalPnl!==0?((ch/Math.abs(totalPnl))*100).toFixed(1):'0';
+  const pctOfInv=trades.length?((ch/Math.max(trades.reduce((s,t)=>s+((t.buyQty*t.buyAvg)||0),0),1))*100).toFixed(2):'0';
+  document.getElementById('chargesPctRow').innerHTML=
+    '<div class="stat glow-blue"><div class="label">Charges as % of P&amp;L</div><div class="value">'+pctOfPnl+'%</div></div>'+
+    '<div class="stat"><div class="label">Charges as % of Investment</div><div class="value">'+pctOfInv+'%</div></div>';
+
+  // Net vs Gross visual bar
+  const bw=document.getElementById('chargesBarWrap');
+  if(totalPnl!==0||ch!==0){
+    const grossAbs=Math.abs(totalPnl);const total=grossAbs+ch||1;
+    const netPct=Math.max((grossAbs-ch)/total*100,0).toFixed(0);
+    const chPct=Math.min((ch/total*100),100).toFixed(0);
+    bw.innerHTML=
+      '<div class="charges-bar-label">Gross P&amp;L vs Charges Deduction</div>'+
+      '<div class="charges-bar-track">'+
+        '<div class="charges-bar-seg" style="width:'+netPct+'%;background:'+(totalPnl>=0?'var(--green)':'var(--red)')+'">'+fmt(netAfter)+'</div>'+
+        '<div class="charges-bar-seg" style="width:'+chPct+'%;background:var(--orange)">'+fmt(ch)+'</div>'+
+      '</div>'+
+      '<div class="charges-bar-legend">'+
+        '<div class="cbl-item"><div class="cbl-dot" style="background:'+(totalPnl>=0?'var(--green)':'var(--red)')+'"></div>Net After Charges</div>'+
+        '<div class="cbl-item"><div class="cbl-dot" style="background:var(--orange)"></div>Charges</div>'+
+      '</div>';
+  } else { bw.innerHTML=''; }
+
+  // Monthly charges tracker
+  const byMonth={};
+  trades.forEach(t=>{const m=t.month;if(!m||m==='Unknown')return;if(!byMonth[m])byMonth[m]={pnl:0,cnt:0};byMonth[m].pnl+=(t.netPnl||0);byMonth[m].cnt++;});
+  const months=Object.keys(byMonth).sort().reverse();
+  const mcEl=document.getElementById('monthlyChargesTable');
+  if(months.length&&ch>0){
+    const perTrade=trades.length>0?ch/trades.length:0;
+    let html='<div class="table-wrap"><table><thead><tr><th>Month</th><th>Trades</th><th>Gross P&amp;L</th><th>Est. Charges</th><th>Net</th></tr></thead><tbody>';
+    months.forEach(m=>{
+      const d=byMonth[m];
+      const estCh=perTrade*d.cnt;
+      const net=d.pnl-estCh;
+      html+='<tr><td>'+formatMonth(m)+'</td><td>'+d.cnt+'</td><td class="'+pnlClass(d.pnl)+'">'+fmt(d.pnl)+'</td><td style="color:var(--orange)">'+fmt(estCh)+'</td><td class="'+pnlClass(net)+'">'+fmt(net)+'</td></tr>';
+    });
+    html+='</tbody></table></div>';
+    mcEl.innerHTML=html;
+  } else if(months.length){
+    let html='<div class="table-wrap"><table><thead><tr><th>Month</th><th>Trades</th><th>P&amp;L</th></tr></thead><tbody>';
+    months.forEach(m=>{
+      const d=byMonth[m];
+      html+='<tr><td>'+formatMonth(m)+'</td><td>'+d.cnt+'</td><td class="'+pnlClass(d.pnl)+'">'+fmt(d.pnl)+'</td></tr>';
+    });
+    html+='</tbody></table></div><p style="color:var(--text2);font-size:.75rem;margin-top:8px">Enter overall charges above to see estimated monthly breakdown</p>';
+    mcEl.innerHTML=html;
+  } else { mcEl.innerHTML='<div class="empty" style="padding:16px">No data</div>'; }
 }
 
 async function saveOverallCharges(){
