@@ -198,7 +198,10 @@ select:focus{border-color:var(--accent)}
 <button class="logout" onclick="logout()">Logout</button>
 </div>
 </header>
-<div class="stats-row" id="adminGlobalStats"></div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+<div class="stats-row" id="adminGlobalStats" style="flex:1;margin-bottom:0"></div>
+<button onclick="loadAdminData()" style="height:fit-content">Refresh Data</button>
+</div>
 <div class="grid">
 <div class="sidebar">
 <div class="card" id="pendingCard" style="display:none">
@@ -412,7 +415,7 @@ async function clearTrades(){if(!activeClientId)return;try{await api('/api/admin
 async function approveUser(id){try{await api('/api/admin/approve/'+id,{method:'POST'});toast('User approved!');await loadAdminData();}catch(e){toast(e.message,true);}}
 async function rejectUser(id){try{await api('/api/admin/reject/'+id,{method:'POST'});toast('User rejected');await loadAdminData();}catch(e){toast(e.message,true);}}
 
-function selectClient(id){activeClientId=id;renderAdmin();}
+async function selectClient(id){activeClientId=id;try{const trades=await api('/api/admin/clients/'+id+'/trades');allTrades[id]=trades.map(t=>({date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));}catch(e){}renderAdmin();}
 function setChartMode(mode,el){chartMode=mode;document.querySelectorAll('.chart-tab').forEach(t=>t.classList.remove('active'));if(el)el.classList.add('active');renderCharts();}
 
 // ===== ADMIN RENDER =====
