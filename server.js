@@ -193,15 +193,20 @@ app.post('/api/admin/clients/:id/trades', auth, adminOnly, (req, res) => {
   const { trades } = req.body;
   if (!trades || !trades.length) return res.status(400).json({ error: 'No trades' });
 
+  const checkDup = db.prepare(`SELECT id FROM trades WHERE client_id = ? AND date = ? AND symbol = ? AND buy_qty = ? AND buy_avg = ? AND sell_qty = ? AND sell_avg = ?`);
   const insert = db.prepare(`INSERT INTO trades (client_id, date, symbol, type, buy_qty, buy_avg, sell_qty, sell_avg, pnl, charges, net_pnl, month, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
+  let added = 0, skipped = 0;
   const insertMany = db.transaction((trades) => {
     for (const t of trades) {
+      const dup = checkDup.get(req.params.id, t.date || '', t.symbol || '', t.buyQty || 0, t.buyAvg || 0, t.sellQty || 0, t.sellAvg || 0);
+      if (dup) { skipped++; continue; }
       insert.run(req.params.id, t.date || '', t.symbol || '', t.type || 'swing', t.buyQty || 0, t.buyAvg || 0, t.sellQty || 0, t.sellAvg || 0, t.pnl || 0, t.charges || 0, t.netPnl || 0, t.month || '', t.status || 'closed');
+      added++;
     }
   });
   insertMany(trades);
-  res.json({ message: trades.length + ' trades added' });
+  res.json({ message: added + ' trades added' + (skipped ? ', ' + skipped + ' duplicates skipped' : '') });
 });
 
 app.delete('/api/admin/clients/:id/trades', auth, adminOnly, (req, res) => {
@@ -225,14 +230,20 @@ app.post('/api/client/trades', auth, (req, res) => {
   const { trades } = req.body;
   if (!trades || !trades.length) return res.status(400).json({ error: 'No trades' });
 
+  const checkDup = db.prepare(`SELECT id FROM trades WHERE client_id = ? AND date = ? AND symbol = ? AND buy_qty = ? AND buy_avg = ? AND sell_qty = ? AND sell_avg = ?`);
   const insert = db.prepare(`INSERT INTO trades (client_id, date, symbol, type, buy_qty, buy_avg, sell_qty, sell_avg, pnl, charges, net_pnl, month, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+
+  let added = 0, skipped = 0;
   const insertMany = db.transaction((trades) => {
     for (const t of trades) {
+      const dup = checkDup.get(client.id, t.date || '', t.symbol || '', t.buyQty || 0, t.buyAvg || 0, t.sellQty || 0, t.sellAvg || 0);
+      if (dup) { skipped++; continue; }
       insert.run(client.id, t.date || '', t.symbol || '', t.type || 'swing', t.buyQty || 0, t.buyAvg || 0, t.sellQty || 0, t.sellAvg || 0, t.pnl || 0, t.charges || 0, t.netPnl || 0, t.month || '', t.status || 'closed');
+      added++;
     }
   });
   insertMany(trades);
-  res.json({ message: trades.length + ' trades added' });
+  res.json({ message: added + ' trades added' + (skipped ? ', ' + skipped + ' duplicates skipped' : '') });
 });
 
 app.delete('/api/client/trades', auth, (req, res) => {
