@@ -551,9 +551,16 @@ th.sortable:hover{color:var(--accent2)}
 <p>Zerodha or Dhan &rarr; Reports &rarr; P&amp;L / Tradebook &rarr; Download</p>
 <input type="file" id="clientFileInput" accept=".xlsx,.xls,.csv" multiple>
 </div>
-<div class="actions">
+<div id="uploadPreviewWrap" style="display:none;margin-top:16px">
+<h2>Preview &mdash; <span id="uploadPreviewCount">0</span> trades parsed</h2>
+<div class="table-wrap" style="max-height:400px;overflow-y:auto">
+<table><thead><tr><th>Date</th><th>Symbol</th><th>Status</th><th>Buy Qty</th><th>Buy Avg</th><th>Sell Qty</th><th>Sell Avg</th><th>P&amp;L</th></tr></thead>
+<tbody id="uploadPreviewBody"></tbody></table>
+</div>
+</div>
+<div class="actions" style="margin-top:12px">
 <button onclick="saveClientTrades()">Save Data</button>
-<button onclick="clearClientTrades()" class="danger">Clear All Trades</button>
+<button onclick="clearUploadPreview()" class="danger">Clear Preview</button>
 <button onclick="resetClientUpload()" class="secondary">Reset Upload</button>
 </div>
 </div>
@@ -718,10 +725,22 @@ async function initClient(){
 }
 
 function setupClientUpload(){const dz=document.getElementById('clientDropZone');const fi=document.getElementById('clientFileInput');dz.onclick=()=>fi.click();fi.onchange=e=>handleClientUpload(e.target.files);dz.ondragover=e=>{e.preventDefault();dz.classList.add('dragover');};dz.ondragleave=()=>dz.classList.remove('dragover');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('dragover');handleClientUpload(e.dataTransfer.files);};}
-function handleClientUpload(files){Array.from(files).forEach(file=>{const isExcel=/\.xlsx?$/i.test(file.name);const reader=new FileReader();reader.onload=e=>{const trades=processFile(e.target.result,isExcel);clientPendingTrades=[...clientPendingTrades,...trades];if(!clientData)clientData=[];clientData=[...clientData,...trades];toast(trades.length+' trades loaded from '+file.name);renderClientDashboard();};if(isExcel)reader.readAsArrayBuffer(file);else reader.readAsText(file);});}
-async function saveClientTrades(){if(!clientPendingTrades.length){toast('No new trades to save',true);return;}try{await api('/api/client/trades',{method:'POST',body:JSON.stringify({trades:clientPendingTrades})});toast('Data saved!');clientPendingTrades=[];const r=await api('/api/client/data');clientData=r.trades.map(t=>({id:t.id,date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));renderClientDashboard();}catch(e){toast(e.message,true);}}
-async function clearClientTrades(){if(!confirm('Are you sure? This will delete ALL your saved trades permanently.'))return;try{await api('/api/client/trades',{method:'DELETE'});clientData=[];clientPendingTrades=[];toast('All trades cleared');renderClientDashboard();}catch(e){toast(e.message,true);}}
-function resetClientUpload(){clientPendingTrades=[];toast('Upload reset');initClient();}
+function handleClientUpload(files){Array.from(files).forEach(file=>{const isExcel=/\.xlsx?$/i.test(file.name);const reader=new FileReader();reader.onload=e=>{const trades=processFile(e.target.result,isExcel);clientPendingTrades=[...clientPendingTrades,...trades];toast(trades.length+' trades parsed from '+file.name);renderUploadPreview();};if(isExcel)reader.readAsArrayBuffer(file);else reader.readAsText(file);});}
+function renderUploadPreview(){
+  const wrap=document.getElementById('uploadPreviewWrap');
+  if(!clientPendingTrades.length){wrap.style.display='none';return;}
+  wrap.style.display='';
+  document.getElementById('uploadPreviewCount').textContent=clientPendingTrades.length;
+  const tbody=document.getElementById('uploadPreviewBody');
+  tbody.innerHTML=clientPendingTrades.slice(0,200).map(t=>
+    '<tr><td>'+esc(t.date||'-')+'</td><td>'+esc(t.symbol)+' <span class="tag '+t.type+'">'+t.type.toUpperCase()+'</span></td><td>'+(t.status==='open'?'<span class="tag open">OPEN</span>':'<span class="tag closed">CLOSED</span>')+'</td><td>'+t.buyQty+'</td><td>'+fmt(t.buyAvg)+'</td><td>'+t.sellQty+'</td><td>'+fmt(t.sellAvg)+'</td><td class="'+pnlClass(t.netPnl)+'">'+fmt(t.netPnl)+'</td></tr>'
+  ).join('');
+  if(clientPendingTrades.length>200)tbody.innerHTML+='<tr><td colspan="8" style="text-align:center;color:var(--text2)">... and '+(clientPendingTrades.length-200)+' more</td></tr>';
+}
+function clearUploadPreview(){clientPendingTrades=[];renderUploadPreview();toast('Preview cleared');}
+async function saveClientTrades(){if(!clientPendingTrades.length){toast('No new trades to save',true);return;}try{await api('/api/client/trades',{method:'POST',body:JSON.stringify({trades:clientPendingTrades})});toast('Data saved! '+clientPendingTrades.length+' trades added.');clientPendingTrades=[];renderUploadPreview();const r=await api('/api/client/data');clientData=r.trades.map(t=>({id:t.id,date:t.date,symbol:t.symbol,type:t.type,buyQty:t.buy_qty,buyAvg:t.buy_avg,sellQty:t.sell_qty,sellAvg:t.sell_avg,pnl:t.pnl,charges:t.charges,netPnl:t.net_pnl,month:t.month,status:t.status}));renderClientDashboard();}catch(e){toast(e.message,true);}}
+async function clearClientTrades(){if(!confirm('Are you sure? This will delete ALL your saved trades permanently.'))return;try{await api('/api/client/trades',{method:'DELETE'});clientData=[];clientPendingTrades=[];toast('All trades cleared');renderUploadPreview();renderClientDashboard();}catch(e){toast(e.message,true);}}
+function resetClientUpload(){clientPendingTrades=[];renderUploadPreview();toast('Upload reset');initClient();}
 
 async function saveClientCapital(){
   const val=parseFloat(document.getElementById('clientCapitalInput').value)||0;
